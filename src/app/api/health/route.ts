@@ -17,7 +17,6 @@ export async function GET() {
       defaultEngineMode: resolved.isLive ? "LIVE_LLM" : "ANALYTICAL_ENGINE",
       activeProvider: resolved.provider,
       activeModel: resolved.model,
-      keyPoolSize: resolved.apiKeys.length,
       providerLabel: resolved.label,
       timestamp: new Date().toISOString(),
     },

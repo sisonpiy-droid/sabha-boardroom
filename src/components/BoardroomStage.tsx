@@ -140,6 +140,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
         <div className="flex items-center gap-1.5">
           {isPlaying ? (
             <>
+              <span className="hidden text-[10px] text-white/30 lg:inline">Space pause · → next · End verdict</span>
               <div className="inline-flex overflow-hidden rounded-lg border border-white/10 bg-black/30">
                 {([1, 1.6, 2.5] as const).map((sp) => (
                   <button key={sp} type="button" onClick={() => onSpeedChange(sp)} className={`px-2 py-1 font-mono text-[11px] ${speed === sp ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>{sp}x</button>
@@ -203,7 +204,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
       </div>
 
       {/* Now speaking */}
-      <div className="px-4 pb-5 sm:px-6">
+      <div className="px-4 pb-5 sm:px-6" aria-live="polite">
         {showCruxOverlay && cruxes ? (
           <div className="rise-in rounded-2xl border border-[#e6c989]/25 bg-black/40 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">

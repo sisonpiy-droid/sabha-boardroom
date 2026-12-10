@@ -479,6 +479,20 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     });
   }, [pumpQueue]);
 
+  useEffect(() => {
+    if (!isPlaying) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey) return;
+      if (e.key === " ") { e.preventDefault(); handleTogglePause(); }
+      else if (e.key === "ArrowRight") handleNext();
+      else if (e.key === "End") handleSkipToEnd();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isPlaying, handleTogglePause, handleNext, handleSkipToEnd]);
+
+
   const startReplaySession = useCallback(
     (ses: CouncilSession, animate: boolean) => {
       clearTimer();

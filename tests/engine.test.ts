@@ -302,3 +302,13 @@ describe("room and contrarian", () => {
     expect(s.verdict?.contrarian?.strongestObjection).toBeTruthy();
   });
 });
+
+describe("rate limit", () => {
+  it("blocks after the limit and reports retry time", async () => {
+    const { checkRateLimit } = await import("../src/lib/rate-limit");
+    for (let i = 0; i < 3; i++) expect(checkRateLimit("t-rl", 3, 60_000).allowed).toBe(true);
+    const r = checkRateLimit("t-rl", 3, 60_000);
+    expect(r.allowed).toBe(false);
+    expect(r.retryAfterSec).toBeGreaterThan(0);
+  });
+});

@@ -54,11 +54,14 @@ const requestSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const rl = checkRateLimit(`stream:${clientIp}`, 30, 60_000);
-  if (!rl.allowed) {
+  // One council is ~15 LLM calls: cap per visitor and globally so a shared key cannot be drained.
+  const rl = checkRateLimit(`stream:${clientIp}`, 6, 10 * 60_000);
+  const global = rl.allowed ? checkRateLimit("stream:global", 300, 60 * 60_000) : null;
+  if (!rl.allowed || (global && !global.allowed)) {
+    const wait = Math.max(rl.retryAfterSec, global?.retryAfterSec ?? 0);
     return NextResponse.json(
-      { error: "Rate limit exceeded. Wait a few seconds before convening another council." },
-      { status: 429, headers: { "retry-after": String(rl.retryAfterSec) } },
+      { error: `The room is busy. Try again in ${Math.ceil(wait / 60) || 1} min.` },
+      { status: 429, headers: { "retry-after": String(wait) } },
     );
   }
 

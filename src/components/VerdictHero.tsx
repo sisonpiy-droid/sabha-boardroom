@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Download, RotateCcw, Swords } from "lucide-react";
+import React, { useState } from "react";
+import { Check, Copy, Download, RotateCcw, Swords } from "lucide-react";
 import { SEAT_BY_KEY } from "@/lib/seats";
 import type { VerdictBand, VerdictPayload } from "@/lib/types";
 
@@ -26,6 +26,11 @@ function Gauge({ value, color }: { value: number; color: string }) {
 
 export function VerdictHero({ verdict: v, onDownloadPdf, onNewDecision }: { verdict: VerdictPayload; onDownloadPdf: () => void; onNewDecision: () => void }) {
   const b = BAND[v.band];
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    const text = `Sabha verdict: ${b.label}. Option ${v.recommendedOptionId}: ${v.recommendedOptionLabel}.\n${v.call}\nStrongest objection: ${v.contrarian?.strongestObjection ?? "n/a"}\n(AI simulation, not financial advice.)`;
+    navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+  };
   const top = v.optionScores.find((o) => o.optionId === v.recommendedOptionId);
   const sorted = [...v.optionScores].sort((a, z) => z.score - a.score);
   return (
@@ -49,6 +54,7 @@ export function VerdictHero({ verdict: v, onDownloadPdf, onNewDecision }: { verd
         </div>
         <div className="flex w-full shrink-0 flex-col gap-2 lg:w-44">
           <button type="button" onClick={onDownloadPdf} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-black hover:bg-[#f1b390]"><Download className="h-4 w-4" />Download PDF</button>
+          <button type="button" onClick={copy} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-white/85 hover:bg-white/10">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}{copied ? "Copied" : "Copy summary"}</button>
           <button type="button" onClick={onNewDecision} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-white/85 hover:bg-white/10"><RotateCcw className="h-4 w-4" />New decision</button>
         </div>
       </div>

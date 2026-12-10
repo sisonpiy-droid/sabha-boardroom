@@ -1,6 +1,6 @@
 # Sabha Adversarial Evaluation & Ablation Report
 
-Generated: 2026-12-10T22:10:09.476Z  
+Generated: 2026-12-10T22:53:08.520Z  
 Engine Version: `1.0.0`  
 Benchmark Suite: 8 Indian founder decision traps (working-capital credit lockup, short-runway vanity spend, low-repeat price cliffs, profitable SaaS over-dilution, promoter family succession, quick-commerce margin bleed, critical runway store leases, and false-positive disciplined pilot check).
 
@@ -10,7 +10,7 @@ Benchmark Suite: 8 Indian founder decision traps (working-capital credit lockup,
 | --- | ---: | ---: |
 | Decision Trap Catch Rate | 38% (3/8) | **100% (8/8)** |
 | Ruin-Risk Guardrail Accuracy | — | **100%** |
-| Avg End-to-End Deterministic Latency | — | **9 ms** |
+| Avg End-to-End Deterministic Latency | — | **8 ms** |
 | Avg Round-1 to Final Spread Shift | — | **+0.44 pts** |
 
 ## Scenario Breakdown
