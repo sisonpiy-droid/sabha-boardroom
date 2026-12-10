@@ -54,7 +54,7 @@ describe("Indian INR Financial & Brief Parser", () => {
     expect(quick).toHaveLength(4);
     expect(new Set(quick).size).toBe(4);
     expect(quick).toContain("capital");
-    expect(full).toHaveLength(7);
+    expect(full).toHaveLength(9);
   });
 });
 
@@ -209,9 +209,9 @@ describe("End-to-End 7-Stage Multi-Agent Council Orchestrator", () => {
     });
 
     expect(session.setup.activeSeats).toEqual(SEAT_KEYS);
-    expect(Object.keys(session.round1)).toHaveLength(7);
-    expect(Object.keys(session.round2)).toHaveLength(7);
-    expect(Object.keys(session.round3)).toHaveLength(7);
+    expect(Object.keys(session.round1)).toHaveLength(9);
+    expect(Object.keys(session.round2)).toHaveLength(9);
+    expect(Object.keys(session.round3)).toHaveLength(9);
     expect(session.verdict).not.toBeNull();
     expect(session.verdict!.recommendedOptionId).toBe("B"); // Staged Lucknow 250-store pilot beats 3,000-store credit trap
     expect(session.spans.length).toBeGreaterThanOrEqual(7);
@@ -281,5 +281,18 @@ describe("guardrails", () => {
     const s = await runCouncil({ prompt: "Should I raise ₹2 crore now or stay bootstrapped? Revenue ₹30 lakh monthly.", mode: "quick" });
     expect(s.verdict?.disclaimer).toMatch(/not financial/i);
     expect(s.setup.options.some((o) => o.isBaselineHold)).toBe(true);
+  });
+});
+
+import { recommendRoom } from "../src/lib/roster";
+
+describe("room recommender", () => {
+  it("detects GTM, recommends 6 of 9 with a bench, and honours a chosen room", async () => {
+    const r = recommendRoom("We are planning the go-to-market for our B2B tool and want to win our first customers");
+    expect(r.category).toBe("gtm_launch");
+    expect(r.picks).toHaveLength(9);
+    expect(r.picks.filter((p) => p.recommended)).toHaveLength(6);
+    const s = await runCouncil({ prompt: "Should we do a broad launch, or win one segment first? Revenue ₹20 lakh monthly.", mode: "full", seats: ["speed", "bootstrap", "capital"] });
+    expect(s.setup.activeSeats.sort()).toEqual(["bootstrap", "capital", "speed"]);
   });
 });

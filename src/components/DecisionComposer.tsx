@@ -3,7 +3,8 @@
 import React, { useMemo, useState } from "react";
 import { ArrowRight, SlidersHorizontal, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { detectDecisionCategory, formatInrLakhs, parseIndianFinancials } from "@/lib/financial-parser";
-import { ADVISOR_SEATS, FOUNDER_SCENARIOS } from "@/lib/seats";
+import { recommendRoom } from "@/lib/roster";
+import { ADVISOR_SEATS, FOUNDER_SCENARIOS, SEAT_BY_KEY } from "@/lib/seats";
 import type { CouncilMode, SeatKey } from "@/lib/types";
 
 interface DecisionComposerProps {
@@ -14,6 +15,8 @@ interface DecisionComposerProps {
   customWeights: Partial<Record<SeatKey, 1 | 2 | 3>>;
   onWeightChange: (seat: SeatKey, weight: 1 | 2 | 3) => void;
   onResetWeights: () => void;
+  room: SeatKey[] | null;
+  onRoomChange: (room: SeatKey[] | null) => void;
   isBusy: boolean;
   onSubmit: () => void;
 }
@@ -26,6 +29,8 @@ export function DecisionComposer({
   customWeights,
   onWeightChange,
   onResetWeights,
+  room,
+  onRoomChange,
   isBusy,
   onSubmit,
 }: DecisionComposerProps) {
@@ -47,6 +52,13 @@ export function DecisionComposer({
     }
     return { category: cat, chips };
   }, [prompt]);
+
+  const rec = useMemo(() => (prompt.trim().length >= 18 ? recommendRoom(prompt) : null), [prompt]);
+  const selected = room ?? rec?.picks.filter((p) => p.recommended).map((p) => p.seat) ?? [];
+  const toggle = (k: SeatKey) => {
+    const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
+    onRoomChange(next.length >= 2 ? next : selected);
+  };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +101,53 @@ export function DecisionComposer({
               {c.value}
             </span>
           ))}
+        </div>
+      )}
+
+      {rec && (
+        <div className="mt-3 rounded-xl border border-[#342e28] bg-[#161412] p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#b89552]">
+              Your room · {selected.length} of {rec.picks.length} voices
+            </span>
+            <button type="button" onClick={() => onRoomChange(null)} className="text-[11px] text-[#a59d90] hover:text-white hover:underline">
+              Reset to recommended
+            </button>
+          </div>
+          <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+            {rec.picks.map((p) => {
+              const seat = SEAT_BY_KEY[p.seat];
+              const on = selected.includes(p.seat);
+              return (
+                <button
+                  key={p.seat}
+                  type="button"
+                  onClick={() => toggle(p.seat)}
+                  aria-pressed={on}
+                  title={p.reason}
+                  className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                    on ? "border-[#5a4f43] bg-[#26221d]" : "border-[#2d2823] bg-[#1a1714] opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <span
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                    style={{ backgroundColor: seat.accentColor }}
+                  >
+                    {seat.initials}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-medium text-[#ece7dd]">
+                      {seat.name} <span className="font-mono text-[10px] text-[#b89552]">{p.weight}x</span>
+                    </span>
+                    <span className="block text-[10.5px] leading-snug text-[#9e968a]">
+                      {p.recommended ? "Recommended: " : "Add: "}
+                      {p.reason}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -156,33 +215,6 @@ export function DecisionComposer({
       {/* Bottom tray: mode selector, weights toggle, primary CTA */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#2f2a24] pt-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="radiogroup"
-            aria-label="Council size"
-            className="inline-flex rounded-xl border border-[#352f29] bg-[#141210] p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => onModeChange("full")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                mode === "full" ? "bg-[#2c2722] text-[#faf8f3]" : "text-[#8f877b] hover:text-[#d6cebf]"
-              }`}
-            >
-              Full <span className="hidden text-[10.5px] text-[#9e968a] sm:inline">7 seats · 3 rounds</span>
-              <span className="text-[10.5px] text-[#9e968a] sm:hidden">(7)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onModeChange("quick")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                mode === "quick" ? "bg-[#2c2722] text-[#faf8f3]" : "text-[#8f877b] hover:text-[#d6cebf]"
-              }`}
-            >
-              Quick <span className="hidden text-[10.5px] text-[#9e968a] sm:inline">4 seats · 2 rounds</span>
-              <span className="text-[10.5px] text-[#9e968a] sm:hidden">(4)</span>
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}

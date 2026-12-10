@@ -31,4 +31,4 @@ Overrides: RUIN_RISK_VETO caps at RESHAPE; ONE_WAY_DOOR_SPREAD (spread >= 3.5) c
 Call and band with the math; three carrying arguments (seat each); strongest objection; at most three dated next steps; cheapest test; kill criteria; revisit trigger; closing label.
 
 ## Disclaimers
-Open: "Sabha: an AI simulation built from seven founders' and investors' public work. The seats are not the real people and are not endorsed by them." Close: "AI simulation built from public work. The seats are not the real people and are not endorsed by them. Not financial, legal or investment advice. The decision is yours."
+Open: "Sabha: an AI simulation built from founders' and investors' public work. The seats are not the real people and are not endorsed by them." Close: "AI simulation built from public work. The seats are not the real people and are not endorsed by them. Not financial, legal or investment advice. The decision is yours."

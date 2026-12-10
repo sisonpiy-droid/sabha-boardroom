@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Boxes, Gem, Landmark, Repeat, Route, ShieldCheck, Users } from "lucide-react";
+import { Boxes, Gem, Landmark, Repeat, Route, ShieldCheck, Sprout, Users, Zap } from "lucide-react";
 import type { AdvisorSeat } from "@/lib/types";
 
-const EMBLEM = { scale: Landmark, demand: Repeat, economics: Boxes, brand: Gem, distribution: Route, org: Users, capital: ShieldCheck } as const;
+const EMBLEM = { scale: Landmark, demand: Repeat, economics: Boxes, brand: Gem, distribution: Route, org: Users, capital: ShieldCheck, speed: Zap, bootstrap: Sprout } as const;
 
 interface SeatPortraitProps {
   seat: AdvisorSeat;

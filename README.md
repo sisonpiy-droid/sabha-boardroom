@@ -2,7 +2,7 @@
 
 **Live Production App:** [https://sabha-boardroom.vercel.app](https://sabha-boardroom.vercel.app)
 
-Sabha is a serverless multi-agent decision boardroom built with Next.js 16, TypeScript, and Tailwind CSS. A founder brings one high-stakes Indian business decision (pricing, kirana general trade, quick commerce, Series A dilution, or promoter succession). Seven specialized operator advisors debate the options across three structured rounds around an interactive boardroom table, apply deterministic financial and ruin-risk guardrails, and issue an auditable board resolution with PDF export.
+Sabha is a serverless multi-agent decision boardroom built with Next.js 16, TypeScript, and Tailwind CSS. A founder brings one high-stakes Indian business decision (pricing, kirana general trade, quick commerce, Series A dilution, or promoter succession). Up to nine founder and investor personas debate the options across three structured rounds around an interactive boardroom table, apply deterministic financial and ruin-risk guardrails, and issue an auditable board resolution with PDF export.
 
 ![Sabha System Architecture](docs/architecture.png)
 

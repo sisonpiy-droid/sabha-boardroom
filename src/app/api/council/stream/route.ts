@@ -18,11 +18,13 @@ const providerSchema = z
   })
   .optional();
 
+const seatKey = z.enum(["scale", "demand", "economics", "brand", "distribution", "org", "capital", "speed", "bootstrap"]);
 const weightValue = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 
 const requestSchema = z.object({
   prompt: z.string().trim().min(15, "Provide at least 15 characters describing your business decision.").max(5000),
   mode: z.enum(["full", "quick"]).default("full"),
+  seats: z.array(seatKey).min(2).max(9).optional(),
   customWeights: z
     .object({
       scale: weightValue.optional(),
@@ -32,6 +34,8 @@ const requestSchema = z.object({
       distribution: weightValue.optional(),
       org: weightValue.optional(),
       capital: weightValue.optional(),
+      speed: weightValue.optional(),
+      bootstrap: weightValue.optional(),
     })
     .optional(),
   financialOverrides: z
@@ -73,7 +77,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { prompt, mode, customWeights, financialOverrides, providerConfig } = parsed.data;
+  const { prompt, mode, seats, customWeights, financialOverrides, providerConfig } = parsed.data;
   const refusal = checkEndorsementRequest(prompt) || checkInjection(prompt);
   if (refusal) {
     console.warn(JSON.stringify({ evt: "council_refused", ip: clientIp }));
@@ -96,6 +100,7 @@ export async function POST(req: NextRequest) {
         await runCouncil({
           prompt,
           mode,
+          seats,
           customWeights: customWeights as Partial<Record<SeatKey, 1 | 2 | 3>> | undefined,
           financialOverrides,
           providerConfig,

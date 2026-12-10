@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const consultSchema = z.object({
-  seat: z.enum(["scale", "demand", "economics", "brand", "distribution", "org", "capital"]),
+  seat: z.enum(["scale", "demand", "economics", "brand", "distribution", "org", "capital", "speed", "bootstrap"]),
   question: z.string().trim().min(5, "Enter a follow-up question of at least 5 characters.").max(1500),
   decisionContext: z.string().max(4000).optional(),
   providerConfig: z

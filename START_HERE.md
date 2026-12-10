@@ -1,6 +1,6 @@
 # Sabha: start here
 
-An AI simulation of seven AI personas built from real founders' and investors' public work that debate one Indian founder decision and return a scored verdict (GO, GO WITH CONDITIONS, RESHAPE, DON'T DO IT or WAIT). The seats are not real people. Not financial, legal or investment advice.
+An AI simulation of nine AI personas built from real founders' and investors' public work that debate one Indian founder decision and return a scored verdict (GO, GO WITH CONDITIONS, RESHAPE, DON'T DO IT or WAIT). The seats are not real people. Not financial, legal or investment advice.
 
 ## Pick a path
 | Path | Setup | You get |
@@ -10,7 +10,7 @@ An AI simulation of seven AI personas built from real founders' and investors' p
 | Claude chat | `npm run package`, zip `packages/claude-skill/sabha-boardroom`, upload in Settings > Skills | Council as text. Start a message with `Sabha:` |
 | ChatGPT | `npm run package`; new Project, paste `packages/chatgpt/instructions.txt`, upload `packages/chatgpt/knowledge/*` | Council as text |
 
-Quick mode = 4 seats, 2 rounds. Add "Run the full council" for 7 seats, 3 rounds. Ask one seat: `Sabha: ask the capital seat ...`
+Quick mode = 4 seats, 2 rounds. Add "Run the full council" for up to 9 seats, 3 rounds. Ask one seat: `Sabha: ask the capital seat ...`
 
 ## Ask a good question
 Include the business, numbers (monthly revenue, margin, cash, burn in ₹), two or three options, and your deadline.

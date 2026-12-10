@@ -25,7 +25,7 @@ import {
   computeWeightedOptionScores,
   evaluateGuardrailOverrides,
 } from "./scoring";
-import { SEAT_BY_KEY } from "./seats";
+import { SEAT_BY_KEY, SEAT_KEYS } from "./seats";
 import type {
   ConsultResponse,
   CouncilEvent,
@@ -48,6 +48,8 @@ export interface RunCouncilOptions {
   prompt: string;
   mode: CouncilMode;
   customWeights?: Partial<Record<SeatKey, 1 | 2 | 3>>;
+  /** Founder-chosen room (2 to 9 seats). Overrides mode-based selection. */
+  seats?: SeatKey[];
   financialOverrides?: Partial<ParsedFinancials>;
   providerConfig?: ProviderConfig;
   onEvent?: (event: CouncilEvent) => void;
@@ -80,7 +82,7 @@ async function maybeEnrichRound1WithLlm(
     return { card: baseline, usedLive: false, tokens: 0 };
   }
   const advisor = SEAT_BY_KEY[seat];
-  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead.\n${personaBrief(seat)}`;
+  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead. Do not give generic best-practice advice that any chatbot could give: open with your own reflex, use your own frameworks, name the one thing from your own experience themes that changes this decision, and push back by name on another seat when you disagree.\n${personaBrief(seat)}`;
   const user = `Decision: ${setup.decision}
 Brief: ${setup.brief}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
@@ -289,7 +291,10 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
 
   const extractedOptions = extractDecisionOptions(cleanPrompt, category);
   const weights = computeSeatWeights(category, financials, options.customWeights);
-  const activeSeats = selectActiveSeats(options.mode, weights, category);
+  const activeSeats =
+    options.seats && options.seats.length >= 2
+      ? SEAT_KEYS.filter((k) => options.seats!.includes(k))
+      : selectActiveSeats(options.mode, weights, category);
   const assumptions = buildMissingAssumptions(financials);
 
   const setup: CouncilSetup = {

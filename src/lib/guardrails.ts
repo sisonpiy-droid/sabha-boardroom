@@ -70,5 +70,5 @@ export function pickQuote(seat: SeatKey, i = 0): { id: string; text: string } | 
 export function seatPersona(seat: SeatKey): string {
   const k = knowledge(seat);
   const part = (h: string) => (k.split(new RegExp(`## ${h}[^\\n]*\\n`))[1] || "").split("\n## ")[0].trim();
-  return ["Experience", "Positions", "Voice"].map((h) => `${h}: ${part(h)}`).join("\n");
+  return ["Experience", "Positions", "Reflex", "Style samples", "Voice"].map((h) => `${h}: ${part(h)}`).join("\n");
 }

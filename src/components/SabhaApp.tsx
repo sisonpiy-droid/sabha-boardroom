@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Menu, X, Search, MessageSquare, ShieldCheck } from "lucide-react";
+import { recommendRoom } from "@/lib/roster";
 import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN } from "@/lib/disclaimer";
 import { exportVerdictPdf } from "@/lib/pdf-export";
 import { SEAT_BY_KEY } from "@/lib/seats";
@@ -67,6 +68,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   // Composer state
   const [prompt, setPrompt] = useState("");
   const [mode, setMode] = useState<CouncilMode>("full");
+  const [room, setRoom] = useState<SeatKey[] | null>(null);
   const [customWeights, setCustomWeights] = useState<Partial<Record<SeatKey, 1 | 2 | 3>>>({});
   const [providerConfig, setProviderConfig] = useState<ProviderConfig>({
     provider: "auto",
@@ -76,7 +78,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   // Active live boardroom state
   const [isStreaming, setIsStreaming] = useState(false);
   const [setup, setSetup] = useState<CouncilSetup | null>(null);
-  const [phaseLabel, setPhaseLabel] = useState("Boardroom ready — bring a decision to convene 7 Indian operator advisors");
+  const [phaseLabel, setPhaseLabel] = useState("Boardroom ready — bring a decision to convene the founders you choose");
   const [currentRound, setCurrentRound] = useState<0 | 1 | 2 | 3>(0);
   const [round1, setRound1] = useState<Partial<Record<SeatKey, Round1Card>>>({});
   const [cruxes, setCruxes] = useState<CruxSynthesis | null>(null);
@@ -525,6 +527,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
         body: JSON.stringify({
           prompt: prompt.trim(),
           mode,
+          seats: room ?? recommendRoom(prompt).picks.filter((p) => p.recommended).map((p) => p.seat),
           customWeights: Object.keys(customWeights).length ? customWeights : undefined,
           providerConfig,
         }),
@@ -631,7 +634,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     setThinkingSeats([]);
     setFeed([]);
     setCurrentRound(0);
-    setPhaseLabel("Boardroom ready — bring a decision to convene 7 Indian operator advisors");
+    setPhaseLabel("Boardroom ready — bring a decision to convene the founders you choose");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
@@ -758,7 +761,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                 <div className="max-w-3xl">
                   <div className="inline-flex items-center gap-2 text-xs font-medium text-[#878075]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#c25934]" />
-                    7 specialized Indian operator seats · 3 adversarial rounds · Deterministic ruin-risk guardrails
+                    Nine founder and investor personas · 3 adversarial rounds · You choose who is in the room
                   </div>
                   <h1 className="font-editorial mt-2 text-3xl font-medium leading-[1.12] tracking-tight text-[#191714] sm:text-4xl">
                     Stress-test high-stakes Indian business decisions before committing cash.
@@ -772,7 +775,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e2d7] bg-white px-4 py-3 sm:px-5">
                 <div className="min-w-0">
                   <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#c25934]">
-                    On the Table · {setup.mode === "full" ? "Full Council (7 seats)" : "Quick Council (4 seats)"}
+                    On the Table · {`${setup.activeSeats.length}-voice room`}
                   </div>
                   <h1 className="font-editorial truncate text-xl font-medium text-[#191714] sm:text-2xl">
                     {setup.title}
@@ -848,6 +851,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                       customWeights={customWeights}
                       onWeightChange={(s, w) => setCustomWeights((prev) => ({ ...prev, [s]: w }))}
                       onResetWeights={() => setCustomWeights({})}
+                      room={room}
+                      onRoomChange={setRoom}
                       isBusy={isStreaming}
                       onSubmit={handleConvene}
                     />

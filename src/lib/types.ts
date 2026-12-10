@@ -5,7 +5,9 @@ export type SeatKey =
   | "brand"
   | "distribution"
   | "org"
-  | "capital";
+  | "capital"
+  | "speed"
+  | "bootstrap";
 
 export type CouncilMode = "full" | "quick";
 
@@ -16,7 +18,8 @@ export type DecisionCategory =
   | "fundraising"
   | "succession_org"
   | "brand_marketing"
-  | "expansion_product";
+  | "expansion_product"
+  | "gtm_launch";
 
 export type StanceLabel =
   | "Strong Yes"

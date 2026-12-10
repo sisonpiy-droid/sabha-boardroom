@@ -50,6 +50,9 @@ export function detectDecisionCategory(prompt: string): DecisionCategory {
   if (/(family business|succession|father|uncle|cousin|professional ceo|hand over|managing director|co-founder split|promoter)/i.test(p)) {
     return "succession_org";
   }
+  if (/(go-to-market|gtm|market entry|first customers|icp\b|sales motion|outbound|product-led|plg|launch plan|positioning)/i.test(p)) {
+    return "gtm_launch";
+  }
   if (/(price|pricing|mrp|raise to ₹|discount|pack size|subscription tier|margin squeeze)/i.test(p)) {
     return "pricing";
   }
@@ -286,6 +289,11 @@ export function extractDecisionOptions(prompt: string, category: DecisionCategor
       { id: "B", label: "Deploy measurable creator + cohort performance tests with stage gates", riskProfile: "staged" },
       { id: "C", label: "Preserve cash and focus on organic retention & referral loops", isBaselineHold: true, riskProfile: "conservative" },
     ],
+    gtm_launch: [
+      { id: "A", label: "Launch broadly across all segments and channels now", riskProfile: "aggressive" },
+      { id: "B", label: "Win one narrow customer segment and one channel first, then widen", riskProfile: "staged" },
+      { id: "C", label: "Delay the launch and keep refining the product with design partners", isBaselineHold: true, riskProfile: "conservative" },
+    ],
     expansion_product: [
       { id: "A", label: "Execute the full strategic bet immediately", riskProfile: "aggressive" },
       { id: "B", label: "Run a bounded 4-week reversible pilot with hard kill criteria", riskProfile: "staged" },
@@ -311,16 +319,30 @@ export function deriveTitle(prompt: string, category: DecisionCategory): string 
     succession_org: "Leadership Succession & Governance Plan",
     brand_marketing: "Brand Spend & Acquisition Allocation",
     expansion_product: "Strategic Growth & Capital Allocation",
+    gtm_launch: "Go-to-Market Launch Plan",
   };
   return map[category];
 }
+
+type CoreSeat = Exclude<SeatKey, "speed" | "bootstrap">;
+const W = (w: 1 | 2 | 3, r: string) => ({ w, r });
+const EXTRA_WEIGHTS: Record<DecisionCategory, Record<"speed" | "bootstrap", { w: 1 | 2 | 3; r: string }>> = {
+  pricing: { speed: W(1, "Pricing tests are quick but not a speed contest"), bootstrap: W(2, "Self-funded margin discipline favours patient pricing") },
+  distribution_gt: { speed: W(2, "Density per route decides if speed pays"), bootstrap: W(2, "Credit-heavy trade tests whether growth can be self-funded") },
+  quick_commerce: { speed: W(3, "Hyperlocal density and contribution margin are his home ground"), bootstrap: W(1, "Capital-hungry channel; patience less relevant") },
+  fundraising: { speed: W(2, "Capital buys speed, if the margin trend supports it"), bootstrap: W(3, "Whether outside money is needed at all is his core question") },
+  succession_org: { speed: W(1, "Not a speed decision"), bootstrap: W(2, "Long-term, self-reliant institution building") },
+  brand_marketing: { speed: W(1, "Big-bang spend is not execution speed"), bootstrap: W(2, "Product depth versus paid attention") },
+  expansion_product: { speed: W(2, "Learning velocity gates the expansion"), bootstrap: W(2, "Product depth and patience check the bet") },
+  gtm_launch: { speed: W(3, "Launch tempo, one city or cohort at a time"), bootstrap: W(2, "Can the product sell itself without a large budget") },
+};
 
 export function computeSeatWeights(
   category: DecisionCategory,
   financials: ParsedFinancials,
   customOverrides?: Partial<Record<SeatKey, 1 | 2 | 3>>,
 ): Record<SeatKey, SeatWeight> {
-  const baseByCategory: Record<DecisionCategory, Record<SeatKey, { w: 1 | 2 | 3; r: string }>> = {
+  const baseByCategory: Record<DecisionCategory, Record<CoreSeat, { w: 1 | 2 | 3; r: string }>> = {
     pricing: {
       scale: { w: 1, r: "Long-term category headroom affected indirectly" },
       demand: { w: 3, r: "Decision hinges on consumer elasticity and repeat retention" },
@@ -375,6 +397,15 @@ export function computeSeatWeights(
       org: { w: 1, r: "Execution runs through agencies and lean marketing team" },
       capital: { w: 3, r: "Upfront non-refundable cash outlay directly cuts runway" },
     },
+    gtm_launch: {
+      scale: { w: 1, r: "Rails matter later; first win a beachhead" },
+      demand: { w: 3, r: "Who pays, why they switch, and what behaviour changes decide the launch" },
+      economics: { w: 2, r: "Acquisition cost and payback bound how fast you can push" },
+      brand: { w: 2, r: "Positioning and trust shape early conversion" },
+      distribution: { w: 3, r: "Channel choice and the smallest real bet are the launch" },
+      org: { w: 1, r: "Needs a named owner but is not the crux" },
+      capital: { w: 2, r: "Launch spend must leave runway" },
+    },
     expansion_product: {
       scale: { w: 3, r: "Strategic positioning and multi-year compounding leverage" },
       demand: { w: 2, r: "Customer switching pull validates product-market fit" },
@@ -386,7 +417,7 @@ export function computeSeatWeights(
     },
   };
 
-  const base = baseByCategory[category];
+  const base = { ...baseByCategory[category], ...EXTRA_WEIGHTS[category] };
   const result = {} as Record<SeatKey, SeatWeight>;
 
   for (const key of SEAT_KEYS) {
@@ -433,6 +464,7 @@ export function selectActiveSeats(
     succession_org: "economics",
     brand_marketing: "demand",
     expansion_product: "distribution",
+    gtm_launch: "economics",
   };
   const contrarian = contrarianByCategory[category];
   if (!chosen.includes(contrarian)) chosen.push(contrarian);

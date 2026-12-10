@@ -408,6 +408,30 @@ function buildSeatNarrative(
         thisWeekAction: "Run a 13-week rolling cash-flow stress test assuming 30% slower collections and 20% lower conversion.",
         founderQuestion: "If this bet underperforms by 40% for two quarters, do you still have 12 months of runway left?",
       };
+    case "speed":
+      return {
+        call: `Move fast on ${optTag}, but only where contribution margin improves as density grows.`,
+        reasoning: [
+          `Density Flywheel Test: ${fin.monthlyRevenueLakhs !== null ? `at ${fmt.revStr}/mo revenue` : "at current volume"}, each extra order must cost less to serve, or speed just buys losses faster.`,
+          "Learn-Fast Ship Cycle: pick one city or cohort and ship weekly changes against one margin metric.",
+        ],
+        topRisk: "Chasing growth in many places at once while per-order contribution never turns positive.",
+        changeMyMind: "Two consecutive weeks of positive contribution per order in the pilot cohort.",
+        thisWeekAction: "Pick one city or cohort and report contribution per order every Monday.",
+        founderQuestion: "Which single place can you win first, and what is its contribution per order today?",
+      };
+    case "bootstrap":
+      return {
+        call: `Back ${optTag} only if it can be funded from the business and the product is deep enough to win for years.`,
+        reasoning: [
+          "Do We Need the Money Test: if patience can replace outside capital, keep control and choose the slower, sturdier path.",
+          "Product-Depth Moat: a product that sells itself beats a large sales or ad budget.",
+        ],
+        topRisk: "Buying growth with capital before the product is good enough to hold customers.",
+        changeMyMind: "Evidence that a competitor will lock the market within a year and the product already retains customers.",
+        thisWeekAction: "List what you would build if you could not raise money, and start the first item.",
+        founderQuestion: "Do you need this money, or do you need patience and a better product?",
+      };
   }
 }
 
@@ -473,6 +497,10 @@ export function synthesizeCruxes(
     brand_marketing: {
       dim: "Big-Bang Recall vs Cohort Payback",
       q: "Does concentrated celebrity/brand spend compound organic demand, or starve repeatable acquisition experiments?",
+    },
+    gtm_launch: {
+      dim: "Narrow Beachhead vs Broad Launch",
+      q: "Does the launch win one tightly defined customer group first, or spread thin across segments before any channel works?",
     },
     expansion_product: {
       dim: "Core Focus vs Strategic Optionality",
@@ -641,6 +669,8 @@ export function synthesizeRound2Card(
       "Appoint one dedicated P&L owner with a written RACI charter before Day 1 launch.",
       "Review KPI scorecards bi-weekly without pulling founders off core revenue operations.",
     ],
+    speed: ["Show weekly contribution per order in the pilot cohort before adding cities."],
+    bootstrap: ["Fund the first phase from operating cash flow before any outside money."],
     capital: [
       "Ring-fence pilot cash outlay to <=12% of current bank reserves with a hard stop-loss gate.",
       "Maintain >=10 months minimum operating cash runway under a -30% revenue downside case.",
@@ -775,6 +805,8 @@ export function synthesizeRound3Card(
     brand: "Protect pricing power and channel hygiene; once a brand becomes a discount commodity, recovery takes years.",
     distribution: "Primary billing is not a sale until the end consumer pulls inventory off the shelf and cash clears the bank.",
     org: "Strategy without a single accountable P&L owner and clear decision rights turns into founder burnout.",
+    speed: "Speed only helps when each extra order costs less to serve; otherwise it is a faster way to lose.",
+    bootstrap: "Patience and a deep product are a funding source; do not sell control for money you may not need.",
     capital: "Survival is prerequisite to scale — never bet your working capital on someone else's payment discipline.",
   };
 

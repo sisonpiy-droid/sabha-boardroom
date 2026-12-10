@@ -50,15 +50,15 @@ interface BoardroomStageProps {
 }
 
 // Percentage coordinates along the far rim of an elliptical boardroom table (x%, y%)
-const DESKTOP_SEAT_COORDS: Array<{ x: number; y: number; scale: number }> = [
-  { x: 9.0, y: 42, scale: 0.98 },
-  { x: 22.0, y: 26, scale: 0.92 },
-  { x: 36.0, y: 17, scale: 0.88 },
-  { x: 50.0, y: 13.5, scale: 0.86 },
-  { x: 64.0, y: 17, scale: 0.88 },
-  { x: 78.0, y: 26, scale: 0.92 },
-  { x: 91.0, y: 42, scale: 0.98 },
-];
+function seatCoords(n: number): Array<{ x: number; y: number; scale: number }> {
+  return Array.from({ length: n }, (_, i) => {
+    const t = n === 1 ? 0.5 : i / (n - 1);
+    const d = (2 * t - 1) ** 2;
+    return { x: 9 + 82 * t, y: 13.5 + 28.5 * d, scale: Math.min(0.98, 0.86 + 0.12 * d - Math.max(0, n - 7) * 0.02) };
+  });
+}
+
+const DESKTOP_SEAT_COORDS = seatCoords(ADVISOR_SEATS.length);
 
 export function BoardroomStage({
   setup,
