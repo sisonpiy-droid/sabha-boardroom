@@ -1,0 +1,996 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Menu, X, Search, MessageSquare, ShieldCheck } from "lucide-react";
+import { exportVerdictPdf } from "@/lib/pdf-export";
+import { SEAT_BY_KEY } from "@/lib/seats";
+import type {
+  CouncilEvent,
+  CouncilMode,
+  CouncilSession,
+  CouncilSetup,
+  CruxSynthesis,
+  DraftResolution,
+  EvalBenchmarkReport,
+  ProviderConfig,
+  Round1Card,
+  Round2Card,
+  Round3Card,
+  SeatKey,
+  TraceSpan,
+  VerdictPayload,
+} from "@/lib/types";
+import { BoardroomStage, type ActiveSpeechItem } from "./BoardroomStage";
+import { CommandPalette } from "./CommandPalette";
+import { DecisionComposer } from "./DecisionComposer";
+import { SeatDossierModal } from "./SeatDossierModal";
+import { SessionsArchiveView } from "./SessionsArchiveView";
+import { SettingsView } from "./SettingsView";
+import { TraceAndEvalsView } from "./TraceAndEvalsView";
+import { VerdictDossier } from "./VerdictDossier";
+
+type NavTab = "boardroom" | "sessions" | "evals" | "settings";
+
+interface QueueFrame {
+  kind: "speech" | "cruxes" | "verdict";
+  durationMs: number;
+  phaseLabel: string;
+  round: 0 | 1 | 2 | 3;
+  speech?: ActiveSpeechItem;
+  seat?: SeatKey;
+  card?: Round1Card | Round2Card | Round3Card;
+  cruxes?: CruxSynthesis;
+  verdict?: VerdictPayload;
+}
+
+interface FeedEntry {
+  id: string;
+  round: 1 | 2 | 3;
+  seat: SeatKey;
+  summary: string;
+  badge: string;
+}
+
+const SESSIONS_STORAGE_KEY = "sabha_sessions_v1";
+
+interface SabhaAppProps {
+  evalReport: EvalBenchmarkReport;
+}
+
+export function SabhaApp({ evalReport }: SabhaAppProps) {
+  const [activeTab, setActiveTab] = useState<NavTab>("boardroom");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Composer state
+  const [prompt, setPrompt] = useState("");
+  const [mode, setMode] = useState<CouncilMode>("full");
+  const [customWeights, setCustomWeights] = useState<Partial<Record<SeatKey, 1 | 2 | 3>>>({});
+  const [providerConfig, setProviderConfig] = useState<ProviderConfig>({
+    provider: "local_analytical",
+    model: "sabha-analytical-v1",
+  });
+
+  // Active live boardroom state
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [setup, setSetup] = useState<CouncilSetup | null>(null);
+  const [phaseLabel, setPhaseLabel] = useState("Boardroom ready — bring a decision to convene 7 Indian operator advisors");
+  const [currentRound, setCurrentRound] = useState<0 | 1 | 2 | 3>(0);
+  const [round1, setRound1] = useState<Partial<Record<SeatKey, Round1Card>>>({});
+  const [cruxes, setCruxes] = useState<CruxSynthesis | null>(null);
+  const [round2, setRound2] = useState<Partial<Record<SeatKey, Round2Card>>>({});
+  const [draft, setDraft] = useState<DraftResolution | null>(null);
+  const [round3, setRound3] = useState<Partial<Record<SeatKey, Round3Card>>>({});
+  const [verdict, setVerdict] = useState<VerdictPayload | null>(null);
+  const [activeSpeech, setActiveSpeech] = useState<ActiveSpeechItem | null>(null);
+  const [showCruxOverlay, setShowCruxOverlay] = useState(false);
+  const [thinkingSeats, setThinkingSeats] = useState<SeatKey[]>([]);
+  const [feed, setFeed] = useState<FeedEntry[]>([]);
+  const [activeSession, setActiveSession] = useState<CouncilSession | null>(null);
+  const [inspectSeat, setInspectSeat] = useState<SeatKey | null>(null);
+
+  // Saved sessions archive
+  const [sessions, setSessions] = useState<CouncilSession[]>([]);
+
+  // Timed theatrical playback queue refs & controls
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [speed, setSpeed] = useState<1 | 1.6 | 2.5>(1.6);
+  const [queueRemaining, setQueueRemaining] = useState(0);
+
+  const queueRef = useRef<QueueFrame[]>([]);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pausedRef = useRef(false);
+  const speedRef = useRef<1 | 1.6 | 2.5>(1.6);
+  const finalSessionRef = useRef<CouncilSession | null>(null);
+
+  useEffect(() => {
+    pausedRef.current = isPaused;
+  }, [isPaused]);
+
+  useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3800);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Load saved sessions from localStorage on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CouncilSession[];
+        if (Array.isArray(parsed)) setSessions(parsed.slice(0, 20));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const persistSession = useCallback((ses: CouncilSession) => {
+    setSessions((prev) => {
+      const next = [ses, ...prev.filter((x) => x.id !== ses.id)].slice(0, 20);
+      try {
+        localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // quota guard
+      }
+      return next;
+    });
+  }, []);
+
+  const clearTimer = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  const applyFrameImmediately = useCallback((frame: QueueFrame) => {
+    setPhaseLabel(frame.phaseLabel);
+    if (frame.round > 0) setCurrentRound(frame.round);
+
+    if (frame.kind === "cruxes" && frame.cruxes) {
+      setActiveSpeech(null);
+      setCruxes(frame.cruxes);
+      setShowCruxOverlay(true);
+      return;
+    }
+
+    if (frame.kind === "verdict" && frame.verdict) {
+      setShowCruxOverlay(false);
+      setActiveSpeech(null);
+      setThinkingSeats([]);
+      setVerdict(frame.verdict);
+      if (finalSessionRef.current) {
+        setActiveSession(finalSessionRef.current);
+      }
+      return;
+    }
+
+    if (frame.kind === "speech" && frame.speech && frame.seat && frame.card) {
+      setShowCruxOverlay(false);
+      setActiveSpeech(frame.speech);
+      setThinkingSeats([]);
+      if (frame.card.round === 1) {
+        const c1 = frame.card as Round1Card;
+        setRound1((prev) => ({ ...prev, [frame.seat!]: c1 }));
+        setFeed((prev) => [
+          {
+            id: `r1-${frame.seat}-${Date.now()}`,
+            round: 1,
+            seat: frame.seat!,
+            summary: c1.call,
+            badge: `R1 · Opt ${c1.recommendedOptionId} (${c1.optionScores[c1.recommendedOptionId]?.toFixed(1)})`,
+          },
+          ...prev,
+        ]);
+      } else if (frame.card.round === 2) {
+        const c2 = frame.card as Round2Card;
+        setRound2((prev) => ({ ...prev, [frame.seat!]: c2 }));
+        setFeed((prev) => [
+          {
+            id: `r2-${frame.seat}-${Date.now()}`,
+            round: 2,
+            seat: frame.seat!,
+            summary: `Challenged ${SEAT_BY_KEY[c2.disagreeWith].shortName}: ${c2.moveSummary}`,
+            badge: `R2 · ${c2.scoreDelta >= 0 ? `+${c2.scoreDelta}` : c2.scoreDelta}`,
+          },
+          ...prev,
+        ]);
+      } else if (frame.card.round === 3) {
+        const c3 = frame.card as Round3Card;
+        setRound3((prev) => ({ ...prev, [frame.seat!]: c3 }));
+        setFeed((prev) => [
+          {
+            id: `r3-${frame.seat}-${Date.now()}`,
+            round: 3,
+            seat: frame.seat!,
+            summary: c3.oneLineForFounder,
+            badge: `R3 · ${c3.vote}`,
+          },
+          ...prev,
+        ]);
+      }
+    }
+  }, []);
+
+  const pumpQueue = useCallback(() => {
+    clearTimer();
+    if (pausedRef.current) return;
+
+    const next = queueRef.current.shift();
+    setQueueRemaining(queueRef.current.length);
+
+    if (!next) {
+      setIsPlaying(false);
+      setActiveSpeech(null);
+      setShowCruxOverlay(false);
+      return;
+    }
+
+    setIsPlaying(true);
+    applyFrameImmediately(next);
+
+    const reducedMotion =
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const waitMs = reducedMotion ? 180 : Math.max(450, Math.round(next.durationMs / speedRef.current));
+
+    timerRef.current = setTimeout(() => {
+      pumpQueue();
+    }, waitMs);
+  }, [applyFrameImmediately]);
+
+  const buildFramesFromSession = useCallback((ses: CouncilSession): QueueFrame[] => {
+    const frames: QueueFrame[] = [];
+    const active = ses.setup.activeSeats;
+
+    for (const k of active) {
+      const c = ses.round1[k];
+      if (!c) continue;
+      frames.push({
+        kind: "speech",
+        round: 1,
+        seat: k,
+        card: c,
+        durationMs: 2600,
+        phaseLabel: `Round 1 Openings · ${SEAT_BY_KEY[k].name} (${SEAT_BY_KEY[k].pillar})`,
+        speech: {
+          round: 1,
+          seat: k,
+          headline: c.call,
+          body: c.reasoning[0] || c.topRisk,
+          tag: `Round 1 · ${c.stance} (Opt ${c.recommendedOptionId})`,
+          subline: `Framework: ${c.framework} · Pillar ${c.pillarScore.toFixed(1)}/10`,
+        },
+      });
+    }
+
+    if (ses.cruxes) {
+      frames.push({
+        kind: "cruxes",
+        round: 1,
+        cruxes: ses.cruxes,
+        durationMs: 3200,
+        phaseLabel: ses.cruxes.unanimousTriggered
+          ? "Chair Anti-Groupthink Unanimity Challenge Active"
+          : "Chair synthesizing Round 1 fault lines",
+      });
+    }
+
+    for (const k of active) {
+      const c = ses.round2[k];
+      if (!c) continue;
+      frames.push({
+        kind: "speech",
+        round: 2,
+        seat: k,
+        card: c,
+        durationMs: 2800,
+        phaseLabel: `Round 2 Debate · ${SEAT_BY_KEY[k].shortName} rebuts ${SEAT_BY_KEY[c.disagreeWith].shortName}`,
+        speech: {
+          round: 2,
+          seat: k,
+          headline: c.disagreeSummary,
+          body: c.rebuttal,
+          tag: `Round 2 · Rebuts ${SEAT_BY_KEY[c.disagreeWith].shortName}`,
+          subline: c.concedeTo
+            ? `Conceded to ${SEAT_BY_KEY[c.concedeTo].shortName} · ${c.moveSummary}`
+            : c.moveSummary,
+          disagreeWith: c.disagreeWith,
+          concedeTo: c.concedeTo,
+        },
+      });
+    }
+
+    for (const k of active) {
+      const c = ses.round3[k];
+      if (!c) continue;
+      frames.push({
+        kind: "speech",
+        round: 3,
+        seat: k,
+        card: c,
+        durationMs: 2100,
+        phaseLabel: `Round 3 Resolution Vote · ${SEAT_BY_KEY[k].shortName} votes ${c.vote}`,
+        speech: {
+          round: 3,
+          seat: k,
+          headline: c.oneLineForFounder,
+          body: c.amendmentOrDissent || `Endorses the Chair's draft resolution at ${c.finalResolutionScore.toFixed(1)}/10.`,
+          tag: `Round 3 · ${c.vote}`,
+          subline: `Final Pillar Score ${c.finalPillarScore.toFixed(1)}/10 · Resolution Support ${c.finalResolutionScore.toFixed(1)}/10`,
+        },
+      });
+    }
+
+    if (ses.verdict) {
+      frames.push({
+        kind: "verdict",
+        round: ses.round3 && Object.keys(ses.round3).length > 0 ? 3 : 2,
+        verdict: ses.verdict,
+        durationMs: 200,
+        phaseLabel: `Verdict issued: ${ses.verdict.band} on Option ${ses.verdict.recommendedOptionId}`,
+      });
+    }
+
+    return frames;
+  }, []);
+
+  const handleSkipToEnd = useCallback(() => {
+    clearTimer();
+    const pending = [...queueRef.current];
+    queueRef.current = [];
+    setQueueRemaining(0);
+    setIsPlaying(false);
+    setIsPaused(false);
+    for (const frame of pending) {
+      applyFrameImmediately(frame);
+    }
+    if (finalSessionRef.current) {
+      const ses = finalSessionRef.current;
+      setSetup(ses.setup);
+      setRound1(ses.round1);
+      setCruxes(ses.cruxes);
+      setRound2(ses.round2);
+      setDraft(ses.draft);
+      setRound3(ses.round3);
+      setVerdict(ses.verdict);
+      setActiveSession(ses);
+      setActiveSpeech(null);
+      setShowCruxOverlay(false);
+      setPhaseLabel(
+        ses.verdict
+          ? `Verdict issued: ${ses.verdict.band} on Option ${ses.verdict.recommendedOptionId}`
+          : "Council complete",
+      );
+    }
+  }, [applyFrameImmediately]);
+
+  const handleTogglePause = useCallback(() => {
+    setIsPaused((prev) => {
+      const next = !prev;
+      pausedRef.current = next;
+      if (!next && queueRef.current.length > 0) {
+        pumpQueue();
+      } else {
+        clearTimer();
+      }
+      return next;
+    });
+  }, [pumpQueue]);
+
+  const startReplaySession = useCallback(
+    (ses: CouncilSession, animate: boolean) => {
+      clearTimer();
+      finalSessionRef.current = ses;
+      setActiveTab("boardroom");
+      setSetup(ses.setup);
+      setDraft(ses.draft);
+      setFeed([]);
+      setActiveSpeech(null);
+      setShowCruxOverlay(false);
+      setIsPaused(false);
+      pausedRef.current = false;
+
+      if (!animate) {
+        setRound1(ses.round1);
+        setCruxes(ses.cruxes);
+        setRound2(ses.round2);
+        setRound3(ses.round3);
+        setVerdict(ses.verdict);
+        setActiveSession(ses);
+        setCurrentRound(Object.keys(ses.round3).length > 0 ? 3 : 2);
+        setIsPlaying(false);
+        setPhaseLabel(
+          ses.verdict
+            ? `Verdict issued: ${ses.verdict.band} on Option ${ses.verdict.recommendedOptionId}`
+            : "Session loaded",
+        );
+        const builtFeed: FeedEntry[] = [];
+        for (const k of ses.setup.activeSeats) {
+          const c3 = ses.round3[k];
+          const c2 = ses.round2[k];
+          const c1 = ses.round1[k];
+          if (c3) {
+            builtFeed.push({ id: `f-${k}`, round: 3, seat: k, summary: c3.oneLineForFounder, badge: c3.vote });
+          } else if (c2) {
+            builtFeed.push({ id: `f-${k}`, round: 2, seat: k, summary: c2.moveSummary, badge: c2.stance });
+          } else if (c1) {
+            builtFeed.push({ id: `f-${k}`, round: 1, seat: k, summary: c1.call, badge: c1.stance });
+          }
+        }
+        setFeed(builtFeed);
+        return;
+      }
+
+      setRound1({});
+      setCruxes(null);
+      setRound2({});
+      setRound3({});
+      setVerdict(null);
+      setCurrentRound(1);
+      queueRef.current = buildFramesFromSession(ses);
+      setQueueRemaining(queueRef.current.length);
+      pumpQueue();
+    },
+    [buildFramesFromSession, pumpQueue],
+  );
+
+  const handleConvene = async () => {
+    if (prompt.trim().length < 15 || isStreaming) return;
+    clearTimer();
+    queueRef.current = [];
+    setQueueRemaining(0);
+    setIsStreaming(true);
+    setIsPlaying(false);
+    setIsPaused(false);
+    setSetup(null);
+    setRound1({});
+    setCruxes(null);
+    setRound2({});
+    setDraft(null);
+    setRound3({});
+    setVerdict(null);
+    setFeed([]);
+    setActiveSpeech(null);
+    setShowCruxOverlay(false);
+    setCurrentRound(1);
+    setPhaseLabel("Convening Indian operator council & parsing ₹ financials...");
+
+    const collected: {
+      id: string;
+      traceId: string;
+      createdAt: string;
+      setup: CouncilSetup | null;
+      round1: Partial<Record<SeatKey, Round1Card>>;
+      cruxes: CruxSynthesis | null;
+      round2: Partial<Record<SeatKey, Round2Card>>;
+      draft: DraftResolution | null;
+      round3: Partial<Record<SeatKey, Round3Card>>;
+      verdict: VerdictPayload | null;
+      spans: TraceSpan[];
+      totalDurationMs: number;
+    } = {
+      id: `ses_${Date.now().toString(36)}`,
+      traceId: `trc_${Date.now().toString(36)}`,
+      createdAt: new Date().toISOString(),
+      setup: null,
+      round1: {},
+      cruxes: null,
+      round2: {},
+      draft: null,
+      round3: {},
+      verdict: null,
+      spans: [],
+      totalDurationMs: 0,
+    };
+
+    try {
+      const res = await fetch("/api/council/stream", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          prompt: prompt.trim(),
+          mode,
+          customWeights: Object.keys(customWeights).length ? customWeights : undefined,
+          providerConfig,
+        }),
+      });
+
+      if (!res.ok || !res.body) {
+        const errJson = await res.json().catch(() => ({ error: "Unable to convene council." }));
+        showToast(errJson.error || "Unable to convene council.");
+        setIsStreaming(false);
+        setPhaseLabel("Boardroom ready — adjust your brief and try again");
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          const ev = JSON.parse(trimmed) as CouncilEvent;
+
+          if (ev.type === "trace_start") {
+            collected.id = ev.sessionId;
+            collected.traceId = ev.traceId;
+            collected.createdAt = ev.startedAt;
+          } else if (ev.type === "setup") {
+            collected.setup = ev.setup;
+            setSetup(ev.setup);
+            setThinkingSeats(ev.setup.activeSeats);
+          } else if (ev.type === "seat_done") {
+            if (ev.round === 1) collected.round1[ev.seat] = ev.card as Round1Card;
+            if (ev.round === 2) collected.round2[ev.seat] = ev.card as Round2Card;
+            if (ev.round === 3) collected.round3[ev.seat] = ev.card as Round3Card;
+          } else if (ev.type === "cruxes") {
+            collected.cruxes = ev.cruxes;
+          } else if (ev.type === "draft") {
+            collected.draft = ev.draft;
+            setDraft(ev.draft);
+          } else if (ev.type === "verdict") {
+            collected.verdict = ev.verdict;
+          } else if (ev.type === "trace_complete") {
+            collected.spans = ev.spans;
+            collected.totalDurationMs = ev.totalDurationMs;
+          } else if (ev.type === "error") {
+            showToast(ev.message);
+          }
+        }
+      }
+
+      if (collected.setup && collected.verdict) {
+        const finished: CouncilSession = {
+          id: collected.id,
+          traceId: collected.traceId,
+          createdAt: collected.createdAt,
+          prompt: prompt.trim(),
+          setup: collected.setup,
+          round1: collected.round1,
+          cruxes: collected.cruxes,
+          round2: collected.round2,
+          draft: collected.draft,
+          round3: collected.round3,
+          verdict: collected.verdict,
+          spans: collected.spans,
+          totalDurationMs: collected.totalDurationMs,
+        };
+        finalSessionRef.current = finished;
+        setActiveSession(finished);
+        persistSession(finished);
+        setThinkingSeats([]);
+        queueRef.current = buildFramesFromSession(finished);
+        setQueueRemaining(queueRef.current.length);
+        pumpQueue();
+      }
+    } catch {
+      showToast("Network interrupted while streaming council.");
+    } finally {
+      setIsStreaming(false);
+    }
+  };
+
+  const handleResetToComposer = () => {
+    clearTimer();
+    queueRef.current = [];
+    setQueueRemaining(0);
+    setIsPlaying(false);
+    setIsPaused(false);
+    setSetup(null);
+    setRound1({});
+    setCruxes(null);
+    setRound2({});
+    setDraft(null);
+    setRound3({});
+    setVerdict(null);
+    setActiveSpeech(null);
+    setShowCruxOverlay(false);
+    setThinkingSeats([]);
+    setFeed([]);
+    setCurrentRound(0);
+    setPhaseLabel("Boardroom ready — bring a decision to convene 7 Indian operator advisors");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const handleTabSwitch = (tab: NavTab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const navItems: Array<{ id: NavTab; label: string }> = [
+    { id: "boardroom", label: "Boardroom" },
+    { id: "sessions", label: `Sessions${sessions.length ? ` (${sessions.length})` : ""}` },
+    { id: "evals", label: "Trace & Evals" },
+    { id: "settings", label: "Engine Settings" },
+  ];
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#f6f3ec] text-[#191714]">
+      {/* Calm 4-Link Top Navigation Bar */}
+      <header className="sticky top-0 z-40 border-b border-[#e7e2d7] bg-[#f6f3ec]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Brand Wordmark */}
+          <button
+            type="button"
+            onClick={() => handleTabSwitch("boardroom")}
+            className="flex shrink-0 items-center gap-2.5 text-left"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#171513] text-[#b89552] shadow-sm">
+              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="12" r="9" />
+                <polygon points="12,5 17,12 12,19 7,12" />
+              </svg>
+            </span>
+            <div>
+              <div className="font-editorial text-lg font-semibold leading-none tracking-tight text-[#191714]">
+                Sabha
+              </div>
+              <div className="text-[10px] font-medium tracking-wide text-[#878075]">
+                FOUNDER BOARDROOM
+              </div>
+            </div>
+          </button>
+
+          {/* Desktop 4-Link Navigation */}
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            {navItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleTabSwitch(item.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-[#191714] text-[#faf8f3]"
+                      : "text-[#57524a] hover:bg-[#eae4d8] hover:text-[#191714]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Actions: Cmd+K + Mobile Drawer Trigger */}
+          <div className="flex items-center gap-2">
+            <span className="hidden items-center gap-1.5 rounded-full border border-[#dfd8ca] bg-[#faf8f3] px-2.5 py-1 text-[11px] text-[#57524a] lg:inline-flex">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#267358]" />
+              {providerConfig.provider === "local_analytical" ? "Zero-Key Analytical" : providerConfig.provider.toUpperCase()}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#dcd5c7] bg-white px-2.5 py-1.5 text-xs text-[#57524a] hover:border-[#b89552]"
+              aria-label="Open command palette"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="hidden rounded bg-[#f2eee5] px-1 font-mono text-[10px] text-[#878075] sm:inline">⌘K</kbd>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#dcd5c7] bg-white text-[#191714] md:hidden"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Slide-Down Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-[#e7e2d7] bg-[#faf8f3] px-4 py-3 md:hidden">
+            <div className="flex flex-col gap-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleTabSwitch(item.id)}
+                  className={`rounded-xl px-3.5 py-2.5 text-left text-sm font-medium ${
+                    activeTab === item.id ? "bg-[#191714] text-white" : "text-[#57524a] hover:bg-[#ede8dd]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Main Workspace Container */}
+      <main className="mx-auto max-w-7xl px-4 py-6 pb-20 sm:px-6 sm:py-8 sm:pb-24">
+        {activeTab === "boardroom" && (
+          <div className="space-y-6">
+            {/* Whisper-quiet Editorial Masthead when idle */}
+            {!setup && (
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="max-w-3xl">
+                  <div className="inline-flex items-center gap-2 text-xs font-medium text-[#878075]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#c25934]" />
+                    7 specialized Indian operator seats · 3 adversarial rounds · Deterministic ruin-risk guardrails
+                  </div>
+                  <h1 className="font-editorial mt-2 text-3xl font-medium leading-[1.12] tracking-tight text-[#191714] sm:text-4xl">
+                    Stress-test high-stakes Indian business decisions before committing cash.
+                  </h1>
+                </div>
+              </div>
+            )}
+
+            {/* Active Decision Banner once convened */}
+            {setup && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e2d7] bg-white px-4 py-3 sm:px-5">
+                <div className="min-w-0">
+                  <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#c25934]">
+                    On the Table · {setup.mode === "full" ? "Full Council (7 seats)" : "Quick Council (4 seats)"}
+                  </div>
+                  <h1 className="font-editorial truncate text-xl font-medium text-[#191714] sm:text-2xl">
+                    {setup.title}
+                  </h1>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {setup.options.map((o) => (
+                    <span
+                      key={o.id}
+                      className="rounded-lg border border-[#e7e2d7] bg-[#faf8f3] px-2.5 py-1 text-xs text-[#3e3a34]"
+                    >
+                      <strong className="font-mono text-[#c25934]">{o.id}</strong>{" "}
+                      <span className="hidden sm:inline">{o.label.slice(0, 36)}{o.label.length > 36 ? "…" : ""}</span>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleResetToComposer}
+                    className="ml-1 rounded-lg border border-[#d5cec0] bg-white px-2.5 py-1 text-xs font-medium text-[#57524a] hover:bg-[#ede8dd] hover:text-[#191714]"
+                  >
+                    New
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Primary Stage + Live Deliberation Feed */}
+            <div className="grid gap-6 xl:grid-cols-12">
+              <div className={setup ? "min-w-0 xl:col-span-9" : "min-w-0 xl:col-span-12"}>
+                <BoardroomStage
+                  setup={setup}
+                  phaseLabel={phaseLabel}
+                  currentRound={currentRound}
+                  activeSpeech={activeSpeech}
+                  thinkingSeats={thinkingSeats}
+                  round1={round1}
+                  round2={round2}
+                  round3={round3}
+                  cruxes={cruxes}
+                  showCruxOverlay={showCruxOverlay}
+                  isStreaming={isStreaming}
+                  isPlaying={isPlaying}
+                  isPaused={isPaused}
+                  speed={speed}
+                  queueRemaining={queueRemaining}
+                  hasVerdict={Boolean(verdict)}
+                  onSelectSeat={(seat) => setInspectSeat(seat)}
+                  onSpeedChange={setSpeed}
+                  onTogglePause={handleTogglePause}
+                  onSkipToEnd={handleSkipToEnd}
+                  onReplay={() => {
+                    if (activeSession) startReplaySession(activeSession, true);
+                  }}
+                >
+                  {!setup && (
+                    <DecisionComposer
+                      prompt={prompt}
+                      onPromptChange={setPrompt}
+                      mode={mode}
+                      onModeChange={setMode}
+                      customWeights={customWeights}
+                      onWeightChange={(s, w) => setCustomWeights((prev) => ({ ...prev, [s]: w }))}
+                      onResetWeights={() => setCustomWeights({})}
+                      isBusy={isStreaming}
+                      onSubmit={handleConvene}
+                    />
+                  )}
+                </BoardroomStage>
+              </div>
+
+              {/* Live Side Key-Points Feed when council is active */}
+              {setup && (
+                <aside
+                  aria-label="Deliberation log"
+                  className="card-elevated flex max-h-[600px] min-w-0 flex-col overflow-hidden rounded-2xl xl:col-span-3"
+                >
+                  <div className="flex items-center justify-between border-b border-[#ece7dc] px-4 py-3">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-[#57524a]">
+                      Boardroom Minutes
+                    </span>
+                    <span className="font-mono text-[11px] text-[#878075]">{feed.length} entries</span>
+                  </div>
+                  <div className="flex-1 space-y-2 overflow-y-auto p-3">
+                    {feed.length === 0 ? (
+                      <p className="p-3 text-xs leading-relaxed text-[#878075]">
+                        Each advisor&apos;s call, rebuttal, and ballot logs here live. Click any entry to open their dossier.
+                      </p>
+                    ) : (
+                      feed.map((entry) => {
+                        const adv = SEAT_BY_KEY[entry.seat];
+                        return (
+                          <button
+                            key={entry.id}
+                            type="button"
+                            onClick={() => setInspectSeat(entry.seat)}
+                            className="w-full rounded-xl border border-[#ece7dc] bg-[#faf8f3] p-2.5 text-left transition-colors hover:border-[#c25934]/50 hover:bg-white"
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#191714]">
+                                <span
+                                  className="h-2 w-2 rounded-full"
+                                  style={{ backgroundColor: adv.accentColor }}
+                                />
+                                {adv.shortName}
+                              </span>
+                              <span className="font-mono text-[10px] text-[#878075]">{entry.badge}</span>
+                            </div>
+                            <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-[#4b463e]">
+                              {entry.summary}
+                            </p>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </aside>
+              )}
+            </div>
+
+            {/* Executive Verdict Dossier (renders once verdict is issued) */}
+            {verdict && activeSession && (
+              <VerdictDossier
+                session={activeSession}
+                onDownloadPdf={() => exportVerdictPdf(activeSession)}
+                onInspectSeat={(seat) => setInspectSeat(seat)}
+                onNewDecision={handleResetToComposer}
+              />
+            )}
+
+            {/* Quiet Advisor Roster Hint Strip when idle */}
+            {!setup && (
+              <div className="card-ivory flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs text-[#57524a]">
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-[#c25934]" />
+                  <span>
+                    Click any advisor portrait around the walnut table to preview their frameworks or run a 1-on-1 consult.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleTabSwitch("evals")}
+                  className="font-semibold text-[#c25934] hover:underline"
+                >
+                  View 7-Stage DAG &amp; {evalReport.passRatePct}% Eval Report →
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "sessions" && (
+          <SessionsArchiveView
+            sessions={sessions}
+            onOpenSession={(ses, replay) => startReplaySession(ses, replay)}
+            onDownloadPdf={(ses) => exportVerdictPdf(ses)}
+            onDeleteSession={(id) => {
+              setSessions((prev) => {
+                const next = prev.filter((x) => x.id !== id);
+                try {
+                  localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(next));
+                } catch {
+                  // ignore
+                }
+                return next;
+              });
+              showToast("Session removed from archive.");
+            }}
+            onImportSession={(ses) => {
+              persistSession(ses);
+              showToast(`Imported "${ses.setup.title}".`);
+            }}
+            onGoToBoardroom={() => handleTabSwitch("boardroom")}
+          />
+        )}
+
+        {activeTab === "evals" && (
+          <TraceAndEvalsView activeSession={activeSession} evalReport={evalReport} />
+        )}
+
+        {activeTab === "settings" && (
+          <SettingsView
+            providerConfig={providerConfig}
+            onProviderChange={setProviderConfig}
+            customWeights={customWeights}
+            onWeightChange={(s, w) => setCustomWeights((prev) => ({ ...prev, [s]: w }))}
+            onResetWeights={() => setCustomWeights({})}
+            onImportConfig={(cfg) => {
+              if (cfg.providerConfig) setProviderConfig(cfg.providerConfig);
+              if (cfg.customWeights) setCustomWeights(cfg.customWeights);
+            }}
+          />
+        )}
+      </main>
+
+      {/* Seat Full Dossier & Live Consult Drawer */}
+      <SeatDossierModal
+        seatKey={inspectSeat}
+        onClose={() => setInspectSeat(null)}
+        round1={inspectSeat ? round1[inspectSeat] : undefined}
+        round2={inspectSeat ? round2[inspectSeat] : undefined}
+        round3={inspectSeat ? round3[inspectSeat] : undefined}
+        weight={inspectSeat ? setup?.weights[inspectSeat]?.weight : undefined}
+        decisionContext={setup?.brief || prompt}
+        providerConfig={providerConfig}
+      />
+
+      {/* Command Palette (Cmd+K) */}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={handleTabSwitch}
+        onInspectSeat={(s) => setInspectSeat(s)}
+        onLoadScenario={(p) => {
+          handleResetToComposer();
+          setPrompt(p);
+        }}
+        canExportPdf={Boolean(activeSession?.verdict)}
+        onExportPdf={() => {
+          if (activeSession) exportVerdictPdf(activeSession);
+        }}
+        sessions={sessions}
+        onLoadSession={(s) => startReplaySession(s, false)}
+      />
+
+      {/* Fixed Transient Status Toast (never triggers layout shift) */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-[#3a342e] bg-[#191714] px-4 py-2.5 text-xs font-medium text-[#faf8f3] shadow-xl"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

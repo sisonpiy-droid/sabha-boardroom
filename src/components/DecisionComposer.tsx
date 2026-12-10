@@ -1,0 +1,206 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { ArrowRight, SlidersHorizontal, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { detectDecisionCategory, formatInrLakhs, parseIndianFinancials } from "@/lib/financial-parser";
+import { ADVISOR_SEATS, FOUNDER_SCENARIOS } from "@/lib/seats";
+import type { CouncilMode, SeatKey } from "@/lib/types";
+
+interface DecisionComposerProps {
+  prompt: string;
+  onPromptChange: (val: string) => void;
+  mode: CouncilMode;
+  onModeChange: (mode: CouncilMode) => void;
+  customWeights: Partial<Record<SeatKey, 1 | 2 | 3>>;
+  onWeightChange: (seat: SeatKey, weight: 1 | 2 | 3) => void;
+  onResetWeights: () => void;
+  isBusy: boolean;
+  onSubmit: () => void;
+}
+
+export function DecisionComposer({
+  prompt,
+  onPromptChange,
+  mode,
+  onModeChange,
+  customWeights,
+  onWeightChange,
+  onResetWeights,
+  isBusy,
+  onSubmit,
+}: DecisionComposerProps) {
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  // Live deterministic INR extraction preview as the user types
+  const liveTelemetry = useMemo(() => {
+    if (prompt.trim().length < 18) return null;
+    const cat = detectDecisionCategory(prompt);
+    const fin = parseIndianFinancials(prompt);
+    const chips: Array<{ label: string; value: string }> = [];
+    if (fin.monthlyRevenueLakhs !== null) chips.push({ label: "Rev/mo", value: formatInrLakhs(fin.monthlyRevenueLakhs) });
+    if (fin.grossMarginPct !== null) chips.push({ label: "Margin", value: `${fin.grossMarginPct}%` });
+    if (fin.cashInBankLakhs !== null) chips.push({ label: "Cash", value: formatInrLakhs(fin.cashInBankLakhs) });
+    if (fin.runwayMonths !== null) chips.push({ label: "Runway", value: `${fin.runwayMonths} mo` });
+    if (fin.creditDays !== null) chips.push({ label: "Credit", value: `${fin.creditDays}d` });
+    if (fin.workingCapitalLockupLakhs !== null) {
+      chips.push({ label: "Est. WC Lockup", value: formatInrLakhs(fin.workingCapitalLockupLakhs) });
+    }
+    return { category: cat, chips };
+  }, [prompt]);
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (prompt.trim().length < 15 || isBusy) return;
+    onSubmit();
+  };
+
+  return (
+    <form
+      onSubmit={handleFormSubmit}
+      className="w-full rounded-2xl border border-[#3a342e] bg-[#1e1b18]/96 p-4 text-left shadow-2xl sm:p-5"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-editorial text-xl font-medium text-[#faf8f3] sm:text-2xl">
+          Bring a hard decision to the table
+        </h2>
+        <span className="text-[11px] text-[#9e968a]">Include ₹ revenue, margin, cash &amp; options</span>
+      </div>
+
+      <textarea
+        value={prompt}
+        onChange={(e) => onPromptChange(e.target.value)}
+        rows={3}
+        minLength={15}
+        required
+        placeholder="Example: ₹45L monthly revenue, 42% margin, ₹1.2 Cr cash. Options: (A) expand into 1,000 kirana stores at 45d credit, (B) test 150 stores in one city first, or (C) stay online..."
+        className="mt-3 w-full resize-y rounded-xl border border-[#3a342e] bg-[#141210] px-3.5 py-2.5 text-sm leading-relaxed text-[#f6f3ec] placeholder-[#787167] focus:border-[#c25934] focus:outline-none"
+      />
+
+      {/* Live parsed INR financial telemetry chips */}
+      {liveTelemetry && liveTelemetry.chips.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10.5px] font-medium uppercase tracking-wide text-[#b89552]">Parsed:</span>
+          {liveTelemetry.chips.map((c) => (
+            <span
+              key={c.label}
+              className="font-mono-num rounded-md border border-[#352f29] bg-[#26221d] px-2 py-0.5 text-[11px] text-[#e8e2d6]"
+            >
+              <span className="text-[#968e82]">{c.label} </span>
+              {c.value}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Subtle 1-click user-triggered editable scenario helpers */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 text-[10.5px] text-[#8d867b]">
+          <Sparkles className="h-3 w-3 text-[#b89552]" /> Editable scenarios:
+        </span>
+        {FOUNDER_SCENARIOS.map((sc) => (
+          <button
+            key={sc.id}
+            type="button"
+            onClick={() => onPromptChange(sc.prompt)}
+            className="rounded-full border border-[#352f29] bg-[#24201c] px-2.5 py-1 text-[11px] text-[#d6cebf] transition-colors hover:border-[#b89552]/70 hover:text-white"
+          >
+            {sc.shortTitle}
+          </button>
+        ))}
+      </div>
+
+      {/* Collapsible custom seat weight overrides */}
+      {showAdvanced && (
+        <div className="mt-3 rounded-xl border border-[#342e28] bg-[#161412] p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-[#b89552]">
+              Custom Seat Weights (1 = light · 3 = decisive)
+            </span>
+            <button
+              type="button"
+              onClick={onResetWeights}
+              className="text-[11px] text-[#a59d90] hover:text-white hover:underline"
+            >
+              Auto-weight by Chair
+            </button>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ADVISOR_SEATS.map((seat) => {
+              const val = customWeights[seat.key];
+              return (
+                <div key={seat.key} className="rounded-lg border border-[#2d2823] bg-[#1d1a17] px-2 py-1.5">
+                  <div className="truncate text-[11px] font-medium text-[#ece7dd]">{seat.shortName}</div>
+                  <div className="mt-1 flex gap-1">
+                    {([1, 2, 3] as const).map((w) => (
+                      <button
+                        key={w}
+                        type="button"
+                        onClick={() => onWeightChange(seat.key, w)}
+                        className={`flex-1 rounded py-0.5 font-mono text-[10.5px] transition-colors ${
+                          val === w
+                            ? "bg-[#c25934] font-semibold text-white"
+                            : "bg-[#2a2520] text-[#9e968a] hover:text-white"
+                        }`}
+                      >
+                        {w}x
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Bottom tray: mode selector, weights toggle, primary CTA */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#2f2a24] pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="radiogroup"
+            aria-label="Council size"
+            className="inline-flex rounded-xl border border-[#352f29] bg-[#141210] p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => onModeChange("full")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                mode === "full" ? "bg-[#2c2722] text-[#faf8f3]" : "text-[#8f877b] hover:text-[#d6cebf]"
+              }`}
+            >
+              Full council <span className="text-[10.5px] text-[#9e968a]">7 seats · 3 rounds</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onModeChange("quick")}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                mode === "quick" ? "bg-[#2c2722] text-[#faf8f3]" : "text-[#8f877b] hover:text-[#d6cebf]"
+              }`}
+            >
+              Quick <span className="text-[10.5px] text-[#9e968a]">4 seats · 2 rounds</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-[#352f29] bg-[#221e1a] px-2.5 py-1.5 text-xs text-[#cfc8bb] hover:border-[#574f45] hover:text-white"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Weights
+            {showAdvanced ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          </button>
+        </div>
+
+        <button
+          type="submit"
+          disabled={isBusy || prompt.trim().length < 15}
+          className="inline-flex items-center gap-2 rounded-xl bg-[#c25934] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#ab4b29] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isBusy ? "Convening..." : "Convene Council"}
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </form>
+  );
+}

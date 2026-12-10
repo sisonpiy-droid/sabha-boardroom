@@ -1,0 +1,121 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { runCouncil } from "@/lib/orchestrator";
+import { checkRateLimit } from "@/lib/rate-limit";
+import type { CouncilEvent, SeatKey } from "@/lib/types";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const providerSchema = z
+  .object({
+    provider: z.enum(["local_analytical", "gemini", "openai", "anthropic", "openrouter", "ollama"]),
+    apiKey: z.string().max(300).optional(),
+    model: z.string().max(120).optional(),
+    baseUrl: z.string().max(300).optional(),
+  })
+  .optional();
+
+const weightValue = z.union([z.literal(1), z.literal(2), z.literal(3)]);
+
+const requestSchema = z.object({
+  prompt: z.string().trim().min(15, "Provide at least 15 characters describing your business decision.").max(5000),
+  mode: z.enum(["full", "quick"]).default("full"),
+  customWeights: z
+    .object({
+      scale: weightValue.optional(),
+      demand: weightValue.optional(),
+      economics: weightValue.optional(),
+      brand: weightValue.optional(),
+      distribution: weightValue.optional(),
+      org: weightValue.optional(),
+      capital: weightValue.optional(),
+    })
+    .optional(),
+  financialOverrides: z
+    .object({
+      monthlyRevenueLakhs: z.number().min(0).max(500_000).nullable().optional(),
+      grossMarginPct: z.number().min(0).max(100).nullable().optional(),
+      cashInBankLakhs: z.number().min(0).max(500_000).nullable().optional(),
+      monthlyBurnLakhs: z.number().min(0).max(100_000).nullable().optional(),
+      creditDays: z.number().min(0).max(365).nullable().optional(),
+      repeatRatePct: z.number().min(0).max(100).nullable().optional(),
+      teamSize: z.number().min(0).max(100_000).nullable().optional(),
+    })
+    .optional(),
+  providerConfig: providerSchema,
+});
+
+export async function POST(req: NextRequest) {
+  const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const rl = checkRateLimit(`stream:${clientIp}`, 30, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Wait a few seconds before convening another council." },
+      { status: 429, headers: { "retry-after": String(rl.retryAfterSec) } },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+  }
+
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || "Invalid council submission payload." },
+      { status: 400 },
+    );
+  }
+
+  const { prompt, mode, customWeights, financialOverrides, providerConfig } = parsed.data;
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (ev: CouncilEvent) => {
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(ev)}\n`));
+        } catch {
+          // client closed early
+        }
+      };
+
+      try {
+        await runCouncil({
+          prompt,
+          mode,
+          customWeights: customWeights as Partial<Record<SeatKey, 1 | 2 | 3>> | undefined,
+          financialOverrides,
+          providerConfig,
+          onEvent: send,
+        });
+      } catch (err) {
+        send({
+          type: "error",
+          message: err instanceof Error ? err.message : "Council execution encountered an unexpected error.",
+          t: 0,
+        });
+      } finally {
+        try {
+          controller.close();
+        } catch {
+          // already closed
+        }
+      }
+    },
+  });
+
+  return new NextResponse(stream, {
+    status: 200,
+    headers: {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "no-store, no-transform",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}

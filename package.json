@@ -1,0 +1,32 @@
+{
+  "name": "sabha-boardroom",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sabha: Multi-agent Indian founder strategy boardroom with 3-round adversarial deliberation, deterministic ruin-risk overrides, live streaming stage, and executive PDF verdicts.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "eval": "tsx scripts/run-eval.ts"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "lucide-react": "^0.511.0",
+    "next": "latest",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}

@@ -1,0 +1,234 @@
+import { describe, expect, it } from "vitest";
+import {
+  computeSeatWeights,
+  detectDecisionCategory,
+  extractDecisionOptions,
+  parseIndianFinancials,
+  selectActiveSeats,
+} from "../src/lib/financial-parser";
+import { consultSingleSeat, runCouncil } from "../src/lib/orchestrator";
+import {
+  bandForScore,
+  computeWeightedOptionScores,
+  detectUnanimity,
+  evaluateGuardrailOverrides,
+} from "../src/lib/scoring";
+import { FOUNDER_SCENARIOS, SEAT_KEYS } from "../src/lib/seats";
+import type { DecisionOption, Round1Card, Round2Card, Round3Card, SeatKey } from "../src/lib/types";
+
+describe("Indian INR Financial & Brief Parser", () => {
+  it("extracts lakh, crore, margin, credit days, cash, burn, runway, and working capital lockup accurately", () => {
+    const prompt =
+      "Our snack brand does ₹1.2 crore monthly revenue, 42% gross margin, ₹2 crore cash in bank, ₹12 lakh monthly burn, team of 22. A distributor wants 3,000 kirana stores at 30% trade margin with 45 days credit.";
+    const fin = parseIndianFinancials(prompt);
+
+    expect(fin.monthlyRevenueLakhs).toBe(120);
+    expect(fin.grossMarginPct).toBe(42);
+    expect(fin.cashInBankLakhs).toBe(200);
+    expect(fin.monthlyBurnLakhs).toBe(12);
+    expect(fin.runwayMonths).toBeCloseTo(16.7, 1);
+    expect(fin.creditDays).toBe(45);
+    expect(fin.tradeMarginPct).toBe(30);
+    expect(fin.storeCountTarget).toBe(3000);
+    expect(fin.teamSize).toBe(22);
+    expect(fin.workingCapitalLockupLakhs).toBe(135); // 120 * 1.5 * 0.75
+  });
+
+  it("extracts explicit (A)/(B)/(C) options and preserves baseline hold classification", () => {
+    const scenario = FOUNDER_SCENARIOS[0];
+    const cat = detectDecisionCategory(scenario.prompt);
+    expect(cat).toBe("pricing");
+    const opts = extractDecisionOptions(scenario.prompt, cat);
+    expect(opts.length).toBe(3);
+    expect(opts[0].id).toBe("A");
+    expect(opts[2].isBaselineHold).toBe(true);
+  });
+
+  it("selects 4 distinct seats in quick mode and all 7 seats in full mode", () => {
+    const fin = parseIndianFinancials(FOUNDER_SCENARIOS[1].prompt);
+    const weights = computeSeatWeights("distribution_gt", fin);
+    const quick = selectActiveSeats("quick", weights, "distribution_gt");
+    const full = selectActiveSeats("full", weights, "distribution_gt");
+
+    expect(quick).toHaveLength(4);
+    expect(new Set(quick).size).toBe(4);
+    expect(quick).toContain("capital");
+    expect(full).toHaveLength(7);
+  });
+});
+
+describe("Deterministic Scoring & Hard Guardrail Engine", () => {
+  const options: DecisionOption[] = [
+    { id: "A", label: "Aggressive expansion", riskProfile: "aggressive" },
+    { id: "B", label: "Staged pilot", riskProfile: "staged" },
+    { id: "C", label: "Hold course", isBaselineHold: true, riskProfile: "conservative" },
+  ];
+
+  const weights = computeSeatWeights("distribution_gt", parseIndianFinancials("kirana rollout"));
+
+  it("computes exact weighted option scores and auditable formula strings", () => {
+    const seats: SeatKey[] = ["scale", "economics", "capital"];
+    const cards = {
+      scale: { optionScores: { A: 8.0, B: 7.0, C: 4.0 } },
+      economics: { optionScores: { A: 6.0, B: 8.0, C: 5.0 } },
+      capital: { optionScores: { A: 3.0, B: 7.5, C: 7.0 } },
+    };
+    const res = computeWeightedOptionScores(seats, cards, weights, options);
+    const optA = res.find((r) => r.optionId === "A")!;
+    // weights: scale=2, economics=2, capital=3 => (2*8 + 2*6 + 3*3) / 7 = 37/7 = 5.3
+    expect(optA.score).toBe(5.3);
+    expect(optA.formula).toContain("(2x8.0 + 2x6.0 + 3x3.0) / 7 = 5.3");
+    expect(bandForScore(7.5)).toBe("GO");
+    expect(bandForScore(6.2)).toBe("GO WITH CONDITIONS");
+    expect(bandForScore(5.3)).toBe("RESHAPE");
+    expect(bandForScore(3.9)).toBe("DO NOT PROCEED");
+  });
+
+  it("enforces the Ruin-Risk Veto even when other seats score an aggressive option >= 8.5", () => {
+    const seats: SeatKey[] = ["scale", "brand", "distribution", "capital"];
+    const finalScores = [
+      { optionId: "A" as const, label: "Aggressive expansion", score: 8.2, formula: "test", minScore: 4.0, maxScore: 9.0, spread: 5.0 },
+      { optionId: "B" as const, label: "Staged pilot", score: 6.1, formula: "test", minScore: 5.5, maxScore: 7.0, spread: 1.5 },
+    ];
+    const mkR1 = (seat: SeatKey, door: "one-way" | "two-way"): Round1Card => ({
+      round: 1,
+      seat,
+      stance: "Yes",
+      recommendedOptionId: "A",
+      optionScores: { A: 8.5, B: 6.0 },
+      pillarScore: 8,
+      confidence: 4,
+      ruinRisk: seat === "capital" ? "likely" : "none",
+      door,
+      call: "Test call",
+      framework: "Test",
+      reasoning: ["R1"],
+      topRisk: "Risk",
+      changeMyMind: "Fact",
+      thisWeekAction: "Action",
+      founderQuestion: "Question?",
+    });
+    const r1 = {
+      scale: mkR1("scale", "one-way"),
+      brand: mkR1("brand", "two-way"),
+      distribution: mkR1("distribution", "one-way"),
+      capital: mkR1("capital", "one-way"),
+    };
+    const r2: Partial<Record<SeatKey, Round2Card>> = {
+      capital: {
+        round: 2,
+        seat: "capital",
+        disagreeWith: "brand",
+        disagreeSummary: "Cash risk",
+        rebuttal: "Too much working capital lockup",
+        concedeTo: "scale",
+        concession: "Pilot works",
+        cruxResponses: ["Gate it"],
+        stance: "Strong No",
+        recommendedOptionId: "B",
+        optionScores: { A: 3.0, B: 7.0 },
+        pillarScore: 3.2,
+        confidence: 5,
+        ruinRisk: "likely",
+        moved: false,
+        moveSummary: "Held firm",
+        scoreDelta: 0,
+        conditionsForYes: ["Cap exposure at 12% of cash"],
+      },
+    };
+    const r3: Partial<Record<SeatKey, Round3Card>> = {
+      capital: {
+        round: 3,
+        seat: "capital",
+        vote: "Dissent",
+        optionScores: { A: 3.0, B: 7.0 },
+        finalResolutionScore: 3.5,
+        finalPillarScore: 3.2,
+        ruinRisk: "likely",
+        amendmentOrDissent: "Unmitigated cash ruin.",
+        oneLineForFounder: "Survive first.",
+      },
+    };
+
+    const out = evaluateGuardrailOverrides({
+      activeSeats: seats,
+      options,
+      finalOptionScores: finalScores,
+      round1Cards: r1,
+      round2Cards: r2,
+      round3Cards: r3,
+      unanimousTriggered: false,
+    });
+
+    expect(out.baseBand).toBe("GO");
+    expect(out.finalBand).toBe("RESHAPE");
+    expect(out.overrides.some((o) => o.code === "RUIN_RISK_VETO")).toBe(true);
+    expect(out.remediations.some((r) => r.seat === "capital")).toBe(true);
+  });
+
+  it("triggers Anti-Groupthink Unanimity Challenge when Round 1 seats converge within <= 1.0 pt", () => {
+    const mk = (seat: SeatKey, scoreA: number): Round1Card => ({
+      round: 1,
+      seat,
+      stance: "Yes",
+      recommendedOptionId: "A",
+      optionScores: { A: scoreA, B: 5.0 },
+      pillarScore: 7.5,
+      confidence: 4,
+      ruinRisk: "none",
+      door: "two-way",
+      call: "Yes",
+      framework: "Test",
+      reasoning: ["R1"],
+      topRisk: "None",
+      changeMyMind: "Data",
+      thisWeekAction: "Act",
+      founderQuestion: "Q?",
+    });
+    const res = detectUnanimity(["scale", "demand", "economics", "capital"], {
+      scale: mk("scale", 7.4),
+      demand: mk("demand", 7.8),
+      economics: mk("economics", 7.2),
+      capital: mk("capital", 7.0),
+    });
+    expect(res.unanimous).toBe(true);
+    expect(res.consensusOptionId).toBe("A");
+    expect(res.spread).toBe(0.8);
+  });
+});
+
+describe("End-to-End 7-Stage Multi-Agent Council Orchestrator", () => {
+  it("completes a full 7-seat 3-round council with streaming events, trace spans, and verifiable verdict", async () => {
+    const events: string[] = [];
+    const session = await runCouncil({
+      prompt: FOUNDER_SCENARIOS[1].prompt,
+      mode: "full",
+      providerConfig: { provider: "local_analytical" },
+      onEvent: (ev) => events.push(ev.type),
+    });
+
+    expect(session.setup.activeSeats).toEqual(SEAT_KEYS);
+    expect(Object.keys(session.round1)).toHaveLength(7);
+    expect(Object.keys(session.round2)).toHaveLength(7);
+    expect(Object.keys(session.round3)).toHaveLength(7);
+    expect(session.verdict).not.toBeNull();
+    expect(session.verdict!.recommendedOptionId).toBe("B"); // Staged Lucknow 250-store pilot beats 3,000-store credit trap
+    expect(session.spans.length).toBeGreaterThanOrEqual(7);
+    expect(events).toContain("trace_start");
+    expect(events).toContain("verdict");
+    expect(events).toContain("done");
+  });
+
+  it("supports single-seat follow-up consult cleanly in zero-key analytical mode", async () => {
+    const res = await consultSingleSeat({
+      seat: "capital",
+      question: "How much working capital buffer do we need before giving 30 days credit?",
+      decisionContext: FOUNDER_SCENARIOS[1].prompt,
+      providerConfig: { provider: "local_analytical" },
+    });
+    expect(res.seat).toBe("capital");
+    expect(res.engineMode).toBe("ANALYTICAL_ENGINE");
+    expect(res.reasoning.length).toBeGreaterThanOrEqual(2);
+    expect(res.questionBack.length).toBeGreaterThan(10);
+  });
+});

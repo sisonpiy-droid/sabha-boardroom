@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sabha — Multi-Agent Boardroom System Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overflow: hidden; }
+    body {
+      width: 1560px;
+      background-color: #020617;
+      background-image:
+        linear-gradient(to right, #1e293b 0.5px, transparent 0.5px),
+        linear-gradient(to bottom, #1e293b 0.5px, transparent 0.5px);
+      background-size: 40px 40px;
+      color: #f8fafc;
+      font-family: "Plus Jakarta Sans", -apple-system, sans-serif;
+      padding: 36px 40px 32px;
+    }
+    .mono { font-family: "JetBrains Mono", monospace; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 20px;
+      margin-bottom: 26px;
+    }
+    .title-row { display: flex; align-items: center; gap: 12px; }
+    .pulse-dot {
+      width: 11px; height: 11px; border-radius: 999px; background: #34d399;
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.2);
+    }
+    h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { margin-top: 6px; font-size: 13px; color: #94a3b8; }
+    .badge-row { display: flex; gap: 10px; }
+    .pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: rgba(15, 23, 42, 0.88);
+      color: #cbd5e1;
+    }
+    .section {
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      padding: 20px 22px;
+      margin-bottom: 22px;
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .sec-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #22d3ee;
+      text-transform: uppercase;
+    }
+    .sec-note { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: #94a3b8; }
+
+    /* Section 01: 7-Stage Pipeline Strip */
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .stage-box {
+      position: relative;
+      border-radius: 8px;
+      padding: 13px 12px;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .stage-box::after {
+      content: "→";
+      position: absolute;
+      right: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 700;
+    }
+    .stage-box:last-child::after { display: none; }
+    .s-code { border: 1.5px solid #34d399; background: rgba(6, 78, 59, 0.36); }
+    .s-agent { border: 1.5px solid #fb923c; background: rgba(124, 45, 18, 0.34); }
+    .s-guard { border: 1.5px solid #fb7185; background: rgba(136, 19, 55, 0.38); }
+    .s-ui { border: 1.5px solid #22d3ee; background: rgba(8, 51, 68, 0.42); }
+    .s-cloud { border: 1.5px solid #fbbf24; background: rgba(120, 53, 15, 0.32); }
+    .s-ext { border: 1.5px solid #94a3b8; background: rgba(30, 41, 59, 0.55); }
+    .s-store { border: 1.5px solid #a78bfa; background: rgba(76, 29, 149, 0.36); }
+
+    .st-kicker { font-family: "JetBrains Mono", monospace; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .c-green { color: #34d399; }
+    .c-orange { color: #fb923c; }
+    .c-rose { color: #fb7185; }
+    .c-cyan { color: #22d3ee; }
+    .c-amber { color: #fbbf24; }
+    .c-violet { color: #a78bfa; }
+    .c-slate { color: #cbd5e1; }
+    .st-title { font-size: 13px; font-weight: 700; color: #f8fafc; line-height: 1.3; }
+    .st-desc { margin-top: 6px; font-size: 11px; color: #cbd5e1; line-height: 1.45; }
+    .st-file { margin-top: 8px; font-family: "JetBrains Mono", monospace; font-size: 9.5px; color: #94a3b8; }
+
+    /* Bottom 2-Column Split */
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card {
+      border-radius: 8px;
+      padding: 13px 14px;
+      background: #0f172a;
+    }
+    .card-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; margin-bottom: 6px; }
+    .card ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .card li { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: #cbd5e1; line-height: 1.4; }
+
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid #1e293b;
+      padding-top: 16px;
+      margin-top: 4px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+    .legend-items { display: flex; gap: 18px; flex-wrap: wrap; }
+    .lg { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 9px; height: 9px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <div class="title-row">
+        <span class="pulse-dot"></span>
+        <h1>SABHA — Multi-Agent Indian Founder Strategy Boardroom</h1>
+      </div>
+      <p class="subtitle">
+        Serverless Next.js 16 (App Router) · 7 Parallel Operator Archetypes · NDJSON Live Streaming · Hard Code-Enforced Ruin-Risk &amp; Unanimity Guardrails
+      </p>
+    </div>
+    <div class="badge-row">
+      <span class="pill">Vercel Serverless (60s)</span>
+      <span class="pill">Zero-Key Analytical + BYOK LLM</span>
+      <span class="pill">8/8 Adversarial Eval Pass</span>
+    </div>
+  </header>
+
+  <!-- SECTION 01 -->
+  <section class="section">
+    <div class="sec-head">
+      <span class="sec-tag">01 · End-to-End 7-Stage Deliberation Pipeline</span>
+      <span class="sec-note">Code isolates financial parsing, weighted scoring, and veto overrides from LLM/agent prose</span>
+    </div>
+    <div class="pipeline">
+      <div class="stage-box s-code">
+        <div>
+          <div class="st-kicker c-green">STAGE 01 · CODE</div>
+          <div class="st-title">INR Brief &amp; Telemetry Parser</div>
+          <div class="st-desc">Extracts ₹ lakh/crore revenue, margin, cash, burn, credit days, WC lockup &amp; seat weights (1x–3x).</div>
+        </div>
+        <div class="st-file">financial-parser.ts</div>
+      </div>
+
+      <div class="stage-box s-agent">
+        <div>
+          <div class="st-kicker c-orange">STAGE 02 · FAN-OUT</div>
+          <div class="st-title">Round 1 Isolated Openings</div>
+          <div class="st-desc">4 (Quick) or 7 (Full) operator seats score all options independently without group contagion.</div>
+        </div>
+        <div class="st-file">orchestrator.ts</div>
+      </div>
+
+      <div class="stage-box s-guard">
+        <div>
+          <div class="st-kicker c-rose">STAGE 03 · GUARDRAIL</div>
+          <div class="st-title">Fault-Lines &amp; Unanimity Gate</div>
+          <div class="st-desc">Maps top cruxes. If Round 1 converges &lt;= 1.0 pt, fires mandatory devil&apos;s-advocate challenge.</div>
+        </div>
+        <div class="st-file">scoring.ts</div>
+      </div>
+
+      <div class="stage-box s-agent">
+        <div>
+          <div class="st-kicker c-orange">STAGE 04 · DEBATE</div>
+          <div class="st-title">Round 2 Cross-Exam</div>
+          <div class="st-desc">Targeted opponent rebuttals (live SVG arcs), explicit concessions, score deltas &amp; checkable conditions.</div>
+        </div>
+        <div class="st-file">analytical-engine.ts</div>
+      </div>
+
+      <div class="stage-box s-code">
+        <div>
+          <div class="st-kicker c-green">STAGE 05 · CODE</div>
+          <div class="st-title">Chair Draft Resolution</div>
+          <div class="st-desc">Merges numeric conditions, cheapest 21-day reversible pilot, and hard Day-30 kill criteria.</div>
+        </div>
+        <div class="st-file">analytical-engine.ts</div>
+      </div>
+
+      <div class="stage-box s-agent">
+        <div>
+          <div class="st-kicker c-orange">STAGE 06 · BALLOTS</div>
+          <div class="st-title">Round 3 Final Vote</div>
+          <div class="st-desc">Each seat casts Endorse / Amend / Dissent ballot, resolution support score, and 1-line mandate.</div>
+        </div>
+        <div class="st-file">orchestrator.ts</div>
+      </div>
+
+      <div class="stage-box s-guard">
+        <div>
+          <div class="st-kicker c-rose">STAGE 07 · VERDICT</div>
+          <div class="st-title">Weighted Math &amp; Veto Overrides</div>
+          <div class="st-desc">Enforces Ruin-Risk Veto (cap RESHAPE), One-Way Spread Cap, and &lt;=4.5 Pillar Remediation.</div>
+        </div>
+        <div class="st-file">scoring.ts + pdf-export.ts</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTIONS 02 & 03 -->
+  <div class="split">
+    <section class="section" style="margin-bottom: 0;">
+      <div class="sec-head">
+        <span class="sec-tag">02 · API Surface, Streaming &amp; Dual-Mode Gateway</span>
+        <span class="sec-note">Zod validated · Rate limited</span>
+      </div>
+      <div class="grid-2">
+        <div class="card s-code">
+          <div class="st-kicker c-green">API ROUTES (NODE RUNTIME)</div>
+          <div class="card-title">Next.js App Router Handlers</div>
+          <ul>
+            <li>• POST /api/council/stream (NDJSON)</li>
+            <li>• POST /api/council/consult (1-on-1)</li>
+            <li>• POST /api/test-model (BYOK probe)</li>
+            <li>• GET  /api/health (readiness)</li>
+          </ul>
+        </div>
+        <div class="card s-ext">
+          <div class="st-kicker c-slate">DUAL-MODE LLM GATEWAY</div>
+          <div class="card-title">Zero-Key + BYOK Providers</div>
+          <ul>
+            <li>• Built-in Analytical Engine ($0)</li>
+            <li>• Gemini (x-goog-api-key header)</li>
+            <li>• OpenAI / Anthropic / OpenRouter</li>
+            <li>• Ollama (SSRF-guarded local URL)</li>
+          </ul>
+        </div>
+        <div class="card s-guard">
+          <div class="st-kicker c-rose">SECURITY &amp; RELIABILITY</div>
+          <div class="card-title">Boundaries &amp; Controls</div>
+          <ul>
+            <li>• Sliding-window rate limit (429)</li>
+            <li>• Strict 10–12s AbortSignal timeout</li>
+            <li>• Secret redaction in error strings</li>
+            <li>• Per-seat fallback to deterministic</li>
+          </ul>
+        </div>
+        <div class="card s-cloud">
+          <div class="st-kicker c-amber">VERIFICATION &amp; EVALS</div>
+          <div class="card-title">Proof &amp; Telemetry</div>
+          <ul>
+            <li>• Vitest suite: 8/8 unit tests</li>
+            <li>• Adversarial eval: 8/8 trap catch</li>
+            <li>• OTel-style TraceSpan waterfall</li>
+            <li>• Measured src/data/eval-results.json</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="margin-bottom: 0;">
+      <div class="sec-head">
+        <span class="sec-tag">03 · Frontend Surfaces &amp; Client State</span>
+        <span class="sec-note">Zero external DB required</span>
+      </div>
+      <div class="grid-2">
+        <div class="card s-ui">
+          <div class="st-kicker c-cyan">INTERACTIVE STAGE</div>
+          <div class="card-title">BoardroomStage + SeatPortrait</div>
+          <ul>
+            <li>• Elliptical walnut/brass table arc</li>
+            <li>• 7 custom original SVG portraits</li>
+            <li>• Dynamic speaker spotlight &amp; arcs</li>
+            <li>• 1x/1.6x/2.5x playback &amp; Skip</li>
+          </ul>
+        </div>
+        <div class="card s-ui">
+          <div class="st-kicker c-cyan">DECISION WORKFLOW</div>
+          <div class="card-title">Composer + VerdictDossier</div>
+          <ul>
+            <li>• Live ₹ telemetry chips as you type</li>
+            <li>• Normalized 7-Pillar SVG Radar</li>
+            <li>• Round 1→3 convergence line chart</li>
+            <li>• Client-side jsPDF board memo</li>
+          </ul>
+        </div>
+        <div class="card s-ui">
+          <div class="st-kicker c-cyan">INSPECTION &amp; NAVIGATION</div>
+          <div class="card-title">Dossier Modal + Trace + ⌘K</div>
+          <ul>
+            <li>• SeatDossierModal + live Ask Seat</li>
+            <li>• TraceAndEvalsView interactive DAG</li>
+            <li>• SettingsView BYOK + config JSON</li>
+            <li>• CommandPalette (⌘K) + Mobile Nav</li>
+          </ul>
+        </div>
+        <div class="card s-store">
+          <div class="st-kicker c-violet">CLIENT PERSISTENCE</div>
+          <div class="card-title">Browser Ledger &amp; Portability</div>
+          <ul>
+            <li>• localStorage session archive (20)</li>
+            <li>• Full-animation session replay</li>
+            <li>• Session JSON export / import</li>
+            <li>• Zero server-stored user API keys</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="legend">
+    <div class="legend-items">
+      <span class="lg"><span class="dot" style="background:#22d3ee;"></span>Frontend UI</span>
+      <span class="lg"><span class="dot" style="background:#34d399;"></span>Deterministic Code / API</span>
+      <span class="lg"><span class="dot" style="background:#fb923c;"></span>Multi-Agent Deliberation</span>
+      <span class="lg"><span class="dot" style="background:#fb7185;"></span>Hard Guardrail / Security</span>
+      <span class="lg"><span class="dot" style="background:#a78bfa;"></span>Client Persistence</span>
+      <span class="lg"><span class="dot" style="background:#fbbf24;"></span>Eval / Cloud</span>
+    </div>
+    <span>Sabha Boardroom v1.0.0 · github.com/sisonpiy-droid/sabha-boardroom</span>
+  </footer>
+</body>
+</html>
