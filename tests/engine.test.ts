@@ -54,7 +54,7 @@ describe("Indian INR Financial & Brief Parser", () => {
     expect(quick).toHaveLength(4);
     expect(new Set(quick).size).toBe(4);
     expect(quick).toContain("capital");
-    expect(full).toHaveLength(9);
+    expect(full).toHaveLength(6);
   });
 });
 
@@ -209,9 +209,9 @@ describe("End-to-End 7-Stage Multi-Agent Council Orchestrator", () => {
     });
 
     expect(session.setup.activeSeats).toEqual(SEAT_KEYS);
-    expect(Object.keys(session.round1)).toHaveLength(9);
-    expect(Object.keys(session.round2)).toHaveLength(9);
-    expect(Object.keys(session.round3)).toHaveLength(9);
+    expect(Object.keys(session.round1)).toHaveLength(6);
+    expect(Object.keys(session.round2)).toHaveLength(6);
+    expect(Object.keys(session.round3)).toHaveLength(6);
     expect(session.verdict).not.toBeNull();
     expect(session.verdict!.recommendedOptionId).toBe("B"); // Staged Lucknow 250-store pilot beats 3,000-store credit trap
     expect(session.spans.length).toBeGreaterThanOrEqual(7);
@@ -286,13 +286,19 @@ describe("guardrails", () => {
 
 import { recommendRoom } from "../src/lib/roster";
 
-describe("room recommender", () => {
-  it("detects GTM, recommends 6 of 9 with a bench, and honours a chosen room", async () => {
+describe("room and contrarian", () => {
+  it("recommends the six builders, detects GTM, honours a chosen room", async () => {
     const r = recommendRoom("We are planning the go-to-market for our B2B tool and want to win our first customers");
     expect(r.category).toBe("gtm_launch");
-    expect(r.picks).toHaveLength(9);
-    expect(r.picks.filter((p) => p.recommended)).toHaveLength(6);
-    const s = await runCouncil({ prompt: "Should we do a broad launch, or win one segment first? Revenue ₹20 lakh monthly.", mode: "full", seats: ["speed", "bootstrap", "capital"] });
-    expect(s.setup.activeSeats.sort()).toEqual(["bootstrap", "capital", "speed"]);
+    expect(r.picks.every((p) => p.seat !== "contrarian")).toBe(true);
+    const s = await runCouncil({ prompt: "Should we do a broad launch, or win one segment first? Revenue ₹20 lakh monthly.", mode: "full", seats: ["scale", "bootstrap", "capital"] });
+    expect(s.setup.activeSeats.sort()).toEqual(["bootstrap", "capital", "scale"]);
+  });
+  it("Contrarian challenges every round, targets each builder, never votes", async () => {
+    const s = await runCouncil({ prompt: "Should I raise ₹2 crore now or stay bootstrapped? Revenue ₹30 lakh monthly.", mode: "full" });
+    expect(s.challenges?.map((c) => c.round)).toEqual([1, 2, 3]);
+    expect(s.challenges![0].attacks.map((a) => a.target).sort()).toEqual([...s.setup.activeSeats].sort());
+    expect(s.setup.activeSeats).not.toContain("contrarian");
+    expect(s.verdict?.contrarian?.strongestObjection).toBeTruthy();
   });
 });

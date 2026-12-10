@@ -408,6 +408,15 @@ function buildSeatNarrative(
         thisWeekAction: "Run a 13-week rolling cash-flow stress test assuming 30% slower collections and 20% lower conversion.",
         founderQuestion: "If this bet underperforms by 40% for two quarters, do you still have 12 months of runway left?",
       };
+    case "contrarian":
+      return {
+        call: `Challenge ${optTag}: find the shared assumption and test its opposite.`,
+        reasoning: ["First-Principles Teardown: what must be true for the room to be right?", "Opposite-Case Stress: what happens if the reverse holds?"],
+        topRisk: "Group agreement hiding one shared, untested assumption.",
+        changeMyMind: "A cheap test showing the shared assumption holds at your real numbers.",
+        thisWeekAction: "Write the three assumptions the plan depends on and test the weakest.",
+        founderQuestion: "Which assumption are you least willing to test?",
+      };
     case "speed":
       return {
         call: `Move fast on ${optTag}, but only where contribution margin improves as density grows.`,
@@ -669,6 +678,7 @@ export function synthesizeRound2Card(
       "Appoint one dedicated P&L owner with a written RACI charter before Day 1 launch.",
       "Review KPI scorecards bi-weekly without pulling founders off core revenue operations.",
     ],
+    contrarian: ["Name the assumption that would break this plan and test it first."],
     speed: ["Show weekly contribution per order in the pilot cohort before adding cities."],
     bootstrap: ["Fund the first phase from operating cash flow before any outside money."],
     capital: [
@@ -805,6 +815,7 @@ export function synthesizeRound3Card(
     brand: "Protect pricing power and channel hygiene; once a brand becomes a discount commodity, recovery takes years.",
     distribution: "Primary billing is not a sale until the end consumer pulls inventory off the shelf and cash clears the bank.",
     org: "Strategy without a single accountable P&L owner and clear decision rights turns into founder burnout.",
+    contrarian: "Find the assumption everyone shares and test its opposite before you commit.",
     speed: "Speed only helps when each extra order costs less to serve; otherwise it is a faster way to lose.",
     bootstrap: "Patience and a deep product are a funding source; do not sell control for money you may not need.",
     capital: "Survival is prerequisite to scale — never bet your working capital on someone else's payment discipline.",

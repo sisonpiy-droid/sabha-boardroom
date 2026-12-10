@@ -7,7 +7,7 @@ import type { CouncilEvent, SeatKey } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const providerSchema = z
   .object({

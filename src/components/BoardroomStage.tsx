@@ -84,7 +84,7 @@ export function BoardroomStage({
   onReplay,
   children,
 }: BoardroomStageProps) {
-  const activeSeatKeys = setup?.activeSeats ?? ADVISOR_SEATS.map((s) => s.key);
+  const activeSeatKeys: SeatKey[] = [...(setup?.activeSeats ?? ADVISOR_SEATS.map((s) => s.key)), "contrarian"];
   const speakingIdx = activeSpeech ? ADVISOR_SEATS.findIndex((s) => s.key === activeSpeech.seat) : -1;
   const spotCoord = speakingIdx >= 0 ? DESKTOP_SEAT_COORDS[speakingIdx] : { x: 50, y: 38 };
 

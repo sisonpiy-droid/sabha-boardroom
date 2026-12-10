@@ -27,6 +27,6 @@ for (const f of files) cpSync(`${K}/${f}`, `${skill}/knowledge/${f}`);
 
 const gpt = `${OUT}/chatgpt`;
 mkdirSync(`${gpt}/knowledge`, { recursive: true });
-writeFileSync(`${gpt}/instructions.txt`, chair + "\n\nKNOWLEDGE FILES: protocol.md and seat-<key>.md (scale=Nandan Nilekani, demand=Kunal Shah, economics=Tim Cook, brand=Falguni Nayar, distribution=Nikhil Kamath, org=Harsh Mariwala, capital=Warren Buffett).\n");
+writeFileSync(`${gpt}/instructions.txt`, chair + "\n\nKNOWLEDGE FILES: protocol.md and seat-<key>.md (scale=Sundar Pichai, demand=Kunal Shah, economics=Indra Nooyi, distribution=Nikhil Kamath, capital=Warren Buffett, bootstrap=Sridhar Vembu, contrarian=Jensen Huang, the devil's advocate who challenges every round and never votes).\n");
 for (const f of files) cpSync(`${K}/${f}`, `${gpt}/knowledge/${f}`);
 console.log(`built ${files.length} knowledge files into ${OUT}/ (zip the claude-skill/sabha-boardroom folder for claude.ai)`);

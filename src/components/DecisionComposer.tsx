@@ -108,7 +108,7 @@ export function DecisionComposer({
         <div className="mt-3 rounded-xl border border-[#342e28] bg-[#161412] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-[#b89552]">
-              Your room · {selected.length} of {rec.picks.length} voices
+              Your room · {selected.length} builders + Jensen as the Contrarian
             </span>
             <button type="button" onClick={() => onRoomChange(null)} className="text-[11px] text-[#a59d90] hover:text-white hover:underline">
               Reset to recommended
@@ -184,7 +184,7 @@ export function DecisionComposer({
             </button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {ADVISOR_SEATS.map((seat) => {
+            {ADVISOR_SEATS.filter((x) => x.key !== "contrarian").map((seat) => {
               const val = customWeights[seat.key];
               return (
                 <div key={seat.key} className="rounded-lg border border-[#2d2823] bg-[#1d1a17] px-2 py-1.5">

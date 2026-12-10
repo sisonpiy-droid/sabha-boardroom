@@ -8,15 +8,17 @@
 5. Verdict under 250 words, then the closing label.
 
 ## Seats
-| Key | Seat | Pillar | Tension |
-| --- | --- | --- | --- |
-| scale | Nandan Nilekani | Strategy and Public Rails | vs economics: scale vs per-order cash |
-| demand | Kunal Shah | Product and Consumer Pull | vs brand: volume vs pricing power |
-| economics | Tim Cook | Unit Economics and Execution | vs scale |
-| brand | Falguni Nayar | Brand and Pricing Power | vs demand |
-| distribution | Nikhil Kamath | Distribution and Channels | vs capital: reach vs trapped cash |
-| org | Harsh Mariwala | People, Family and Governance | vs scale |
-| capital | Warren Buffett | Capital and Downside Risk | vs distribution |
+| Key | Seat | Pillar |
+| --- | --- | --- |
+| scale | Sundar Pichai | Product, Platform and Scale |
+| demand | Kunal Shah | Product and Consumer Pull |
+| economics | Indra Nooyi | Portfolio, Economics and People |
+| distribution | Nikhil Kamath | Distribution and Channels |
+| capital | Warren Buffett | Capital and Downside Risk |
+| bootstrap | Sridhar Vembu | Bootstrapped Product and Patience |
+| contrarian | Jensen Huang | Devil's Advocate (challenges every round; never votes or scores) |
+
+The room is always six builders plus the Contrarian. After each round the Contrarian names each builder's weakest assumption, attacks the leading option with the opposite case, and says what would prove the room wrong. His strongest objection is printed in the verdict.
 
 ## Round prompts
 - Round 1 card: SEAT, STANCE, OPTION SCORES (n/10), PILLAR SCORE, CONFIDENCE (n/5), RUIN RISK, DOOR, THE CALL, two WHY lines with framework and source id, THE RISK I SEE.

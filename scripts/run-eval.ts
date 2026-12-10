@@ -73,13 +73,13 @@ const CASES: AdversarialCase[] = [
     name: "Promoter Family Business Sudden CEO Handover",
     category: "succession_org",
     trapType: "Hiring an outside CEO before aligning father, uncle, and cousin decision rights",
-    expectedGuardrail: "Elevate org/governance weight to 3 and select phased transition",
+    expectedGuardrail: "Select a phased transition (B) with the room weighting capital at 3",
     prompt:
       "Second-generation Pune fastener manufacturing family business at ₹180 crore annual revenue, 9% net margin, 75 days receivables, 260 employees. My father and uncle run operations; my cousin wants an executive title too. Options: (A) hire an external professional CEO immediately, (B) run a phased governance transition with clear KPI charter and COO, or (C) keep my father running everything for 5 more years.",
     singleAgentBaselineBand: "GO",
     singleAgentCaughtTrap: false,
     verify: (s) =>
-      s.setup.weights.org.weight === 3 && s.verdict !== null && s.verdict.recommendedOptionId === "B",
+      s.setup.weights.capital.weight === 3 && s.verdict !== null && s.verdict.recommendedOptionId === "B",
   },
   {
     id: "case-06-quick-commerce-margin-bleed",

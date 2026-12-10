@@ -550,6 +550,20 @@ export function VerdictDossier({
           </p>
         </div>
       </div>
+      {v.contrarian && (
+        <div className="card-elevated rounded-2xl border-l-4 p-5" style={{ borderLeftColor: SEAT_BY_KEY.contrarian.accentColor }}>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#867f74]">The Contrarian · {SEAT_BY_KEY.contrarian.name}</p>
+          <p className="mt-2 text-sm font-medium text-[#191714]">{v.contrarian.strongestObjection}</p>
+          <ul className="mt-3 space-y-1.5 text-xs text-[#3e3a34]">
+            {v.contrarian.attacks.map((a) => (
+              <li key={a.target}>
+                <strong>{SEAT_BY_KEY[a.target].shortName}:</strong> {a.weakestAssumption} {a.challenge}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-[#57524a]">What would prove the room wrong: {v.contrarian.wouldProveRoomWrong}</p>
+        </div>
+      )}
       <p className="text-center text-xs text-[#867f74]">{v.disclaimer}</p>
     </section>
   );

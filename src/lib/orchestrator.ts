@@ -16,6 +16,7 @@ import {
   parseIndianFinancials,
   selectActiveSeats,
 } from "./financial-parser";
+import { challengeRound } from "./contrarian";
 import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN, missingQuestions, seatPersona, verifyQuotes } from "./guardrails";
 import { callProviderJson, resolveProvider, type ResolvedProvider } from "./llm-gateway";
 import {
@@ -28,6 +29,7 @@ import {
 import { SEAT_BY_KEY, SEAT_KEYS } from "./seats";
 import type {
   ConsultResponse,
+  ContrarianChallenge,
   CouncilEvent,
   CouncilMode,
   CouncilSession,
@@ -82,7 +84,7 @@ async function maybeEnrichRound1WithLlm(
     return { card: baseline, usedLive: false, tokens: 0 };
   }
   const advisor = SEAT_BY_KEY[seat];
-  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead. Do not give generic best-practice advice that any chatbot could give: open with your own reflex, use your own frameworks, name the one thing from your own experience themes that changes this decision, and push back by name on another seat when you disagree.\n${personaBrief(seat)}`;
+  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead. Distinctness rules: your "call" field must sound like you (rhythm and vocabulary from your Style samples), must not be the answer every other advisor would give, and must hinge on the one thing only your pillar notices, even if that is a different option or a lower score than the likely consensus. Use the full 0 to 10 range and score from your pillar, not from the crowd. Do not give generic best-practice advice that any chatbot could give: open with your own reflex, use your own frameworks, name the one thing from your own experience themes that changes this decision, and push back by name on another seat when you disagree.\n${personaBrief(seat)}`;
   const user = `Decision: ${setup.decision}
 Brief: ${setup.brief}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
@@ -351,6 +353,15 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
 
   const r1Scores = computeWeightedOptionScores(activeSeats, round1, weights, extractedOptions);
   emit({ type: "round_done", round: 1, scores: r1Scores, t: nowRel() });
+  const challenges: ContrarianChallenge[] = [];
+  const topOf = (sc: typeof r1Scores) => [...sc].sort((a, b) => b.score - a.score)[0].optionId as ContrarianChallenge["leadingOptionId"];
+  const challenge = async (round: 1 | 2 | 3, cards: Parameters<typeof challengeRound>[3], sc: typeof r1Scores) => {
+    emit({ type: "seat_start", round, seat: "contrarian", t: nowRel() });
+    const ch = await challengeRound(resolved, setup, round, cards, topOf(sc));
+    challenges.push(ch);
+    emit({ type: "challenge", challenge: ch, t: nowRel() });
+  };
+  await challenge(1, round1, r1Scores);
 
   spans.push({
     id: makeId("spn"),
@@ -407,6 +418,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
 
   const r2Scores = computeWeightedOptionScores(activeSeats, round2, weights, extractedOptions);
   emit({ type: "round_done", round: 2, scores: r2Scores, t: nowRel() });
+  await challenge(2, round2, r2Scores);
 
   spans.push({
     id: makeId("spn"),
@@ -462,6 +474,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
 
     finalScores = computeWeightedOptionScores(activeSeats, round3, weights, extractedOptions);
     emit({ type: "round_done", round: 3, scores: finalScores, t: nowRel() });
+    await challenge(3, round3, finalScores);
 
     spans.push({
       id: makeId("spn"),
@@ -602,6 +615,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     cheapestTest: draft.cheapestTest,
     killCriteria: draft.killCriteria,
     disclaimer: DISCLAIMER_CLOSE,
+    contrarian: challenges[challenges.length - 1],
     revisitTrigger: "Day 45 formal board review — or immediately if weekly cash/conversion triggers trip.",
     roundScoreHistory,
   };
@@ -642,6 +656,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     draft,
     round3,
     verdict,
+    challenges,
     spans,
     totalDurationMs,
   };

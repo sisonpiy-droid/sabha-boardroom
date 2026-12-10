@@ -7,7 +7,8 @@ export type SeatKey =
   | "org"
   | "capital"
   | "speed"
-  | "bootstrap";
+  | "bootstrap"
+  | "contrarian";
 
 export type CouncilMode = "full" | "quick";
 
@@ -272,6 +273,7 @@ export interface VerdictPayload {
   killCriteria: string;
   revisitTrigger: string;
   disclaimer: string;
+  contrarian?: ContrarianChallenge;
   roundScoreHistory: Array<{
     round: 1 | 2 | 3;
     recommendedScore: number;
@@ -320,11 +322,20 @@ export type CouncilEvent =
       t: number;
     }
   | { type: "cruxes"; cruxes: CruxSynthesis; t: number }
+  | { type: "challenge"; challenge: ContrarianChallenge; t: number }
   | { type: "draft"; draft: DraftResolution; t: number }
   | { type: "verdict"; verdict: VerdictPayload; t: number }
   | { type: "trace_complete"; traceId: string; spans: TraceSpan[]; totalDurationMs: number; t: number }
   | { type: "error"; message: string; t: number }
   | { type: "done"; t: number };
+
+export interface ContrarianChallenge {
+  round: 1 | 2 | 3;
+  leadingOptionId: DecisionOption["id"];
+  attacks: Array<{ target: SeatKey; weakestAssumption: string; challenge: string }>;
+  strongestObjection: string;
+  wouldProveRoomWrong: string;
+}
 
 export interface CouncilSession {
   id: string;
@@ -338,6 +349,7 @@ export interface CouncilSession {
   draft: DraftResolution | null;
   round3: Partial<Record<SeatKey, Round3Card>>;
   verdict: VerdictPayload | null;
+  challenges?: ContrarianChallenge[];
   spans: TraceSpan[];
   totalDurationMs: number;
 }

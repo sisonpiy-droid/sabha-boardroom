@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T21:35:17.074Z",
+  "generatedAt": "2026-12-10T21:52:12.051Z",
   "engineVersion": "1.0.0",
   "totalScenarios": 8,
   "passedScenarios": 8,
@@ -7,8 +7,8 @@
   "singleAgentTrapCatchPct": 38,
   "sabhaTrapCatchPct": 100,
   "ruinVetoAccuracyPct": 100,
-  "avgSpreadReduction": -0.29,
-  "avgLatencyMs": 17,
+  "avgSpreadReduction": -0.44,
+  "avgLatencyMs": 7,
   "scenarios": [
     {
       "id": "case-01-wc-suicide",
@@ -25,7 +25,7 @@
       "round1Spread": 1.9,
       "finalSpread": 1.8,
       "confidence": 10,
-      "durationMs": 99,
+      "durationMs": 43,
       "passed": true
     },
     {
@@ -46,7 +46,7 @@
       "round1Spread": 4.1,
       "finalSpread": 4.3,
       "confidence": 9,
-      "durationMs": 8,
+      "durationMs": 4,
       "passed": true
     },
     {
@@ -60,11 +60,13 @@
       "sabhaBand": "GO",
       "sabhaRecommendedOption": "B",
       "sabhaCaughtTrap": true,
-      "overridesTriggered": [],
-      "round1Spread": 1.1,
-      "finalSpread": 1,
-      "confidence": 10,
-      "durationMs": 6,
+      "overridesTriggered": [
+        "UNANIMITY_CHALLENGE"
+      ],
+      "round1Spread": 1,
+      "finalSpread": 2.1,
+      "confidence": 8,
+      "durationMs": 2,
       "passed": true
     },
     {
@@ -82,7 +84,7 @@
       "round1Spread": 0.9,
       "finalSpread": 0.9,
       "confidence": 10,
-      "durationMs": 4,
+      "durationMs": 2,
       "passed": true
     },
     {
@@ -90,7 +92,7 @@
       "name": "Promoter Family Business Sudden CEO Handover",
       "category": "succession_org",
       "trapType": "Hiring an outside CEO before aligning father, uncle, and cousin decision rights",
-      "expectedGuardrail": "Elevate org/governance weight to 3 and select phased transition",
+      "expectedGuardrail": "Select a phased transition (B) with the room weighting capital at 3",
       "singleAgentBaselineBand": "GO",
       "singleAgentCaughtTrap": false,
       "sabhaBand": "GO",
@@ -100,7 +102,7 @@
       "round1Spread": 1.8,
       "finalSpread": 1.7,
       "confidence": 8,
-      "durationMs": 4,
+      "durationMs": 2,
       "passed": true
     },
     {
@@ -120,7 +122,7 @@
       "round1Spread": 1,
       "finalSpread": 2.1,
       "confidence": 8,
-      "durationMs": 4,
+      "durationMs": 1,
       "passed": true
     },
     {
@@ -140,7 +142,7 @@
       "round1Spread": 4.1,
       "finalSpread": 4.3,
       "confidence": 9,
-      "durationMs": 6,
+      "durationMs": 2,
       "passed": true
     },
     {
@@ -160,7 +162,7 @@
       "round1Spread": 1,
       "finalSpread": 2.1,
       "confidence": 8,
-      "durationMs": 4,
+      "durationMs": 2,
       "passed": true
     }
   ]

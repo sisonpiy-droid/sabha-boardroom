@@ -1,6 +1,6 @@
 # Sabha: start here
 
-An AI simulation of nine AI personas built from real founders' and investors' public work that debate one Indian founder decision and return a scored verdict (GO, GO WITH CONDITIONS, RESHAPE, DON'T DO IT or WAIT). The seats are not real people. Not financial, legal or investment advice.
+An AI simulation of six builder personas plus a Contrarian built from real founders' and investors' public work that debate one Indian founder decision and return a scored verdict (GO, GO WITH CONDITIONS, RESHAPE, DON'T DO IT or WAIT). The seats are not real people. Not financial, legal or investment advice.
 
 ## Pick a path
 | Path | Setup | You get |

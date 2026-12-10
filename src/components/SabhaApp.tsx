@@ -9,6 +9,7 @@ import { SEAT_BY_KEY } from "@/lib/seats";
 import type {
   CouncilEvent,
   CouncilMode,
+  ContrarianChallenge,
   CouncilSession,
   CouncilSetup,
   CruxSynthesis,
@@ -34,7 +35,7 @@ import { VerdictDossier } from "./VerdictDossier";
 type NavTab = "boardroom" | "sessions" | "evals" | "settings";
 
 interface QueueFrame {
-  kind: "speech" | "cruxes" | "verdict";
+  kind: "speech" | "cruxes" | "verdict" | "challenge";
   durationMs: number;
   phaseLabel: string;
   round: 0 | 1 | 2 | 3;
@@ -202,6 +203,17 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       return;
     }
 
+    if (frame.kind === "challenge" && frame.speech) {
+      setShowCruxOverlay(false);
+      setActiveSpeech(frame.speech);
+      setThinkingSeats([]);
+      setFeed((prev) => [
+        { id: `ch-${frame.round}-${Date.now()}`, round: frame.round as 1 | 2 | 3, seat: "contrarian", summary: frame.speech!.headline, badge: `Contrarian · R${frame.round}` },
+        ...prev,
+      ]);
+      return;
+    }
+
     if (frame.kind === "speech" && frame.speech && frame.seat && frame.card) {
       setShowCruxOverlay(false);
       setActiveSpeech(frame.speech);
@@ -277,6 +289,25 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
 
   const buildFramesFromSession = useCallback((ses: CouncilSession): QueueFrame[] => {
     const frames: QueueFrame[] = [];
+    const pushChallenge = (round: 1 | 2 | 3) => {
+      const ch = ses.challenges?.find((c) => c.round === round);
+      if (!ch) return;
+      frames.push({
+        kind: "challenge",
+        round,
+        seat: "contrarian",
+        durationMs: 3200,
+        phaseLabel: `Round ${round} · Jensen challenges the room`,
+        speech: {
+          round,
+          seat: "contrarian",
+          headline: ch.strongestObjection,
+          body: ch.attacks.slice(0, 3).map((a) => `${SEAT_BY_KEY[a.target].shortName}: ${a.challenge}`).join("  "),
+          tag: `Contrarian · Round ${round} (against Option ${ch.leadingOptionId})`,
+          subline: `What would prove the room wrong: ${ch.wouldProveRoomWrong}`,
+        },
+      });
+    };
     const active = ses.setup.activeSeats;
 
     for (const k of active) {
@@ -299,6 +330,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
         },
       });
     }
+
+    pushChallenge(1);
 
     if (ses.cruxes) {
       frames.push({
@@ -337,6 +370,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       });
     }
 
+    pushChallenge(2);
+
     for (const k of active) {
       const c = ses.round3[k];
       if (!c) continue;
@@ -357,6 +392,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
         },
       });
     }
+
+    pushChallenge(3);
 
     if (ses.verdict) {
       frames.push({
@@ -503,6 +540,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       draft: DraftResolution | null;
       round3: Partial<Record<SeatKey, Round3Card>>;
       verdict: VerdictPayload | null;
+      challenges: ContrarianChallenge[];
       spans: TraceSpan[];
       totalDurationMs: number;
     } = {
@@ -516,6 +554,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       draft: null,
       round3: {},
       verdict: null,
+      challenges: [],
       spans: [],
       totalDurationMs: 0,
     };
@@ -569,6 +608,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
             if (ev.round === 1) collected.round1[ev.seat] = ev.card as Round1Card;
             if (ev.round === 2) collected.round2[ev.seat] = ev.card as Round2Card;
             if (ev.round === 3) collected.round3[ev.seat] = ev.card as Round3Card;
+          } else if (ev.type === "challenge") {
+            collected.challenges.push(ev.challenge);
           } else if (ev.type === "cruxes") {
             collected.cruxes = ev.cruxes;
           } else if (ev.type === "draft") {
@@ -598,6 +639,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
           draft: collected.draft,
           round3: collected.round3,
           verdict: collected.verdict,
+          challenges: collected.challenges,
           spans: collected.spans,
           totalDurationMs: collected.totalDurationMs,
         };
@@ -761,7 +803,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                 <div className="max-w-3xl">
                   <div className="inline-flex items-center gap-2 text-xs font-medium text-[#878075]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#c25934]" />
-                    Nine founder and investor personas · 3 adversarial rounds · You choose who is in the room
+                    Six builders and a Contrarian · 3 adversarial rounds · Debated in their own voices
                   </div>
                   <h1 className="font-editorial mt-2 text-3xl font-medium leading-[1.12] tracking-tight text-[#191714] sm:text-4xl">
                     Stress-test high-stakes Indian business decisions before committing cash.

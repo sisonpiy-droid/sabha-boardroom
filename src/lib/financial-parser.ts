@@ -324,7 +324,7 @@ export function deriveTitle(prompt: string, category: DecisionCategory): string 
   return map[category];
 }
 
-type CoreSeat = Exclude<SeatKey, "speed" | "bootstrap">;
+type CoreSeat = Exclude<SeatKey, "speed" | "bootstrap" | "contrarian">;
 const W = (w: 1 | 2 | 3, r: string) => ({ w, r });
 const EXTRA_WEIGHTS: Record<DecisionCategory, Record<"speed" | "bootstrap", { w: 1 | 2 | 3; r: string }>> = {
   pricing: { speed: W(1, "Pricing tests are quick but not a speed contest"), bootstrap: W(2, "Self-funded margin discipline favours patient pricing") },
@@ -417,7 +417,7 @@ export function computeSeatWeights(
     },
   };
 
-  const base = { ...baseByCategory[category], ...EXTRA_WEIGHTS[category] };
+  const base = { ...baseByCategory[category], ...EXTRA_WEIGHTS[category] } as Record<SeatKey, { w: 1 | 2 | 3; r: string }>;
   const result = {} as Record<SeatKey, SeatWeight>;
 
   for (const key of SEAT_KEYS) {
@@ -467,7 +467,7 @@ export function selectActiveSeats(
     gtm_launch: "economics",
   };
   const contrarian = contrarianByCategory[category];
-  if (!chosen.includes(contrarian)) chosen.push(contrarian);
+  if (SEAT_KEYS.includes(contrarian) && !chosen.includes(contrarian)) chosen.push(contrarian);
 
   for (const key of sorted) {
     if (chosen.length >= 4) break;
