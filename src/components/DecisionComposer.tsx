@@ -69,11 +69,11 @@ export function DecisionComposer({
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="w-full rounded-2xl border border-[#3a342e] bg-[#1e1b18]/96 p-4 text-left shadow-2xl sm:p-5"
+      className="glass w-full rounded-3xl p-5 text-left sm:p-7"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-editorial text-xl font-medium text-[#faf8f3] sm:text-2xl">
-          Bring a hard decision to the table
+        <h2 className="font-editorial text-2xl font-medium text-white sm:text-3xl">
+          What are you deciding?
         </h2>
         <span className="text-[11px] text-[#9e968a]">Include ₹ revenue, margin, cash &amp; options</span>
       </div>
@@ -81,11 +81,11 @@ export function DecisionComposer({
       <textarea
         value={prompt}
         onChange={(e) => onPromptChange(e.target.value)}
-        rows={3}
+        rows={5}
         minLength={15}
         required
         placeholder="Example: ₹45L monthly revenue, 42% margin, ₹1.2 Cr cash. Options: (A) expand into 1,000 kirana stores at 45d credit, (B) test 150 stores in one city first, or (C) stay online..."
-        className="mt-3 w-full resize-y rounded-xl border border-[#3a342e] bg-[#141210] px-3.5 py-2.5 text-sm leading-relaxed text-[#f6f3ec] placeholder-[#787167] focus:border-[#c25934] focus:outline-none"
+        className="mt-4 w-full resize-y rounded-2xl border border-white/10 bg-black/40 px-4 py-3.5 text-[15px] leading-relaxed text-white placeholder-white/30 focus:border-[#ff7a59] focus:outline-none focus:ring-2 focus:ring-[#ff7a59]/25"
       />
 
       {/* Live parsed INR financial telemetry chips */}
@@ -229,7 +229,7 @@ export function DecisionComposer({
         <button
           type="submit"
           disabled={isBusy || prompt.trim().length < 15}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#c25934] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[#ab4b29] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#ff7a59] px-6 py-3 text-sm font-semibold text-[#1b0e08] shadow-[0_10px_30px_-10px_rgba(255,122,89,0.8)] transition-all hover:-translate-y-0.5 hover:bg-[#ff8d70] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isBusy ? "Convening..." : "Convene Council"}
           <ArrowRight className="h-4 w-4" />

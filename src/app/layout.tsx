@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Sabha — Indian Founder Strategy Boardroom",
   description:
-    "Seven specialized Indian operator advisors debate your high-stakes business decision across three structured rounds, enforce deterministic ruin-risk guardrails, and issue an auditable board resolution.",
+    "Six builders and a Contrarian, each debating in their own voice debate your high-stakes business decision across three structured rounds, enforce deterministic ruin-risk guardrails, and issue an auditable board resolution.",
 };
 
 export default function RootLayout({

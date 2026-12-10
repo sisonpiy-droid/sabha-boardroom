@@ -165,3 +165,48 @@
     transition: none !important;
   }
 }
+
+/* ---------- Sabha dark stage design system ---------- */
+.sabha-dark {
+  background:
+    radial-gradient(900px 520px at 85% -8%, rgba(118, 185, 0, 0.09), transparent 62%),
+    radial-gradient(800px 560px at 6% 4%, rgba(194, 89, 52, 0.14), transparent 60%),
+    radial-gradient(700px 500px at 50% 112%, rgba(63, 125, 88, 0.12), transparent 60%),
+    #0b0a09;
+  color: #f4efe6;
+}
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 60px -30px rgba(0, 0, 0, 0.8);
+}
+.text-gradient {
+  background: linear-gradient(100deg, #fff 10%, #f1b390 48%, #e6c989 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.orb-ring { animation: orbSpin 6s linear infinite; }
+@keyframes orbSpin { to { transform: rotate(360deg); } }
+.orb-float { animation: idleFloat 5s ease-in-out infinite; }
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: caretBlink 0.9s steps(1) infinite;
+}
+@keyframes caretBlink { 50% { opacity: 0; } }
+@keyframes turnFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.turn-fill { transform-origin: left; animation: turnFill var(--turn-ms, 6000s) linear forwards; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise-in { animation: riseIn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.scroll-dark::-webkit-scrollbar { width: 6px; }
+.scroll-dark::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .orb-ring, .orb-float, .caret::after, .turn-fill, .rise-in { animation: none !important; }
+}

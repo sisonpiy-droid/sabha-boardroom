@@ -5,7 +5,7 @@ import { Menu, X, Search, MessageSquare, ShieldCheck } from "lucide-react";
 import { recommendRoom } from "@/lib/roster";
 import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN } from "@/lib/disclaimer";
 import { exportVerdictPdf } from "@/lib/pdf-export";
-import { SEAT_BY_KEY } from "@/lib/seats";
+import { ADVISOR_SEATS, SEAT_BY_KEY } from "@/lib/seats";
 import type {
   CouncilEvent,
   CouncilMode,
@@ -24,13 +24,22 @@ import type {
   VerdictPayload,
 } from "@/lib/types";
 import { BoardroomStage, type ActiveSpeechItem } from "./BoardroomStage";
+import { Constellation } from "./Constellation";
 import { CommandPalette } from "./CommandPalette";
 import { DecisionComposer } from "./DecisionComposer";
+import { SeatPortrait } from "./SeatPortrait";
 import { SeatDossierModal } from "./SeatDossierModal";
 import { SessionsArchiveView } from "./SessionsArchiveView";
 import { SettingsView } from "./SettingsView";
 import { TraceAndEvalsView } from "./TraceAndEvalsView";
+import { VerdictHero } from "./VerdictHero";
 import { VerdictDossier } from "./VerdictDossier";
+
+const brief = (t: string, n: number) => {
+  const w = t.trim().split(/\s+/);
+  return w.length <= n ? t.trim() : `${w.slice(0, n).join(" ").replace(/[,;:\-]$/, "")}…`;
+};
+const dwell = (...t: string[]) => Math.min(15000, 1600 + t.join(" ").split(/\s+/).filter(Boolean).length * 210);
 
 type NavTab = "boardroom" | "sessions" | "evals" | "settings";
 
@@ -100,7 +109,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   // Timed theatrical playback queue refs & controls
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [speed, setSpeed] = useState<1 | 1.6 | 2.5>(1.6);
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
+  const [speed, setSpeed] = useState<1 | 1.6 | 2.5>(1);
   const [queueRemaining, setQueueRemaining] = useState(0);
 
   const queueRef = useRef<QueueFrame[]>([]);
@@ -405,6 +415,13 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       });
     }
 
+    for (const f of frames) {
+      if (f.speech) {
+        f.speech.headline = brief(f.speech.headline, 26);
+        f.speech.body = brief(f.speech.body, 34);
+        f.durationMs = f.speech.durationMs = dwell(f.speech.headline, f.speech.body);
+      } else if (f.kind === "cruxes") f.durationMs = 5200;
+    }
     return frames;
   }, []);
 
@@ -437,6 +454,12 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       );
     }
   }, [applyFrameImmediately]);
+
+  useEffect(() => {
+    transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" });
+  }, [feed.length]);
+
+  const handleNext = useCallback(() => pumpQueue(), [pumpQueue]);
 
   const handleTogglePause = useCallback(() => {
     setIsPaused((prev) => {
@@ -686,6 +709,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
+  const dk = activeTab === "boardroom";
   const navItems: Array<{ id: NavTab; label: string }> = [
     { id: "boardroom", label: "Boardroom" },
     { id: "sessions", label: `Sessions${sessions.length ? ` (${sessions.length})` : ""}` },
@@ -694,9 +718,9 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f6f3ec] text-[#191714]">
+    <div className={`min-h-screen overflow-x-hidden ${dk ? "sabha-dark" : "bg-[#f6f3ec] text-[#191714]"}`}>
       {/* Calm 4-Link Top Navigation Bar */}
-      <header className="sticky top-0 z-40 border-b border-[#e7e2d7] bg-[#f6f3ec]/95 backdrop-blur-sm">
+      <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${dk ? "border-white/10 bg-[#0b0a09]/70" : "border-[#e7e2d7] bg-[#f6f3ec]/95"}`}>
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Brand Wordmark */}
           <button
@@ -711,7 +735,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
               </svg>
             </span>
             <div>
-              <div className="font-editorial text-lg font-semibold leading-none tracking-tight text-[#191714]">
+              <div className={`font-editorial text-lg font-semibold leading-none tracking-tight ${dk ? "text-white" : "text-[#191714]"}`}>
                 Sabha
               </div>
               <div className="text-[10px] font-medium tracking-wide text-[#878075]">
@@ -731,8 +755,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                   onClick={() => handleTabSwitch(item.id)}
                   className={`rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? "bg-[#191714] text-[#faf8f3]"
-                      : "text-[#57524a] hover:bg-[#eae4d8] hover:text-[#191714]"
+                      ? dk ? "bg-white text-black" : "bg-[#191714] text-[#faf8f3]"
+                      : dk ? "text-white/60 hover:bg-white/10 hover:text-white" : "text-[#57524a] hover:bg-[#eae4d8] hover:text-[#191714]"
                   }`}
                 >
                   {item.label}
@@ -743,7 +767,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
 
           {/* Right Actions: Cmd+K + Mobile Drawer Trigger */}
           <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-full border border-[#dfd8ca] bg-[#faf8f3] px-2.5 py-1 text-[11px] text-[#57524a] lg:inline-flex">
+            <span className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] lg:inline-flex ${dk ? "border-white/10 bg-white/5 text-white/70" : "border-[#dfd8ca] bg-[#faf8f3] text-[#57524a]"}`}>
               <ShieldCheck className="h-3.5 w-3.5 text-[#267358]" />
               {providerConfig.provider === "auto"
                 ? serverEngineLabel
@@ -754,7 +778,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#dcd5c7] bg-white px-2.5 py-1.5 text-xs text-[#57524a] hover:border-[#b89552]"
+              className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs ${dk ? "border-white/10 bg-white/5 text-white/70 hover:bg-white/10" : "border-[#dcd5c7] bg-white text-[#57524a] hover:border-[#b89552]"}`}
               aria-label="Open command palette"
             >
               <Search className="h-3.5 w-3.5" />
@@ -797,186 +821,193 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
       <main className="mx-auto max-w-7xl px-4 py-6 pb-20 sm:px-6 sm:py-8 sm:pb-24">
         {activeTab === "boardroom" && (
           <div className="space-y-6">
-            {/* Whisper-quiet Editorial Masthead when idle */}
+            {/* ---------- Lobby ---------- */}
             {!setup && (
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="max-w-3xl">
-                  <div className="inline-flex items-center gap-2 text-xs font-medium text-[#878075]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#c25934]" />
-                    Six builders and a Contrarian · 3 adversarial rounds · Debated in their own voices
-                  </div>
-                  <h1 className="font-editorial mt-2 text-3xl font-medium leading-[1.12] tracking-tight text-[#191714] sm:text-4xl">
-                    Stress-test high-stakes Indian business decisions before committing cash.
-                  </h1>
-                </div>
-              </div>
-            )}
-
-            {/* Active Decision Banner once convened */}
-            {setup && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7e2d7] bg-white px-4 py-3 sm:px-5">
-                <div className="min-w-0">
-                  <div className="text-[10.5px] font-semibold uppercase tracking-wider text-[#c25934]">
-                    On the Table · {`${setup.activeSeats.length}-voice room`}
-                  </div>
-                  <h1 className="font-editorial truncate text-xl font-medium text-[#191714] sm:text-2xl">
-                    {setup.title}
-                  </h1>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {setup.options.map((o) => (
-                    <span
-                      key={o.id}
-                      className="rounded-lg border border-[#e7e2d7] bg-[#faf8f3] px-2.5 py-1 text-xs text-[#3e3a34]"
-                    >
-                      <strong className="font-mono text-[#c25934]">{o.id}</strong>{" "}
-                      <span className="hidden sm:inline">{o.label.slice(0, 36)}{o.label.length > 36 ? "…" : ""}</span>
+              <div className="space-y-16 pb-6">
+                <section className="grid items-center gap-10 pt-2 lg:grid-cols-[1.15fr_0.85fr]">
+                  <div className="rise-in">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff7a59]" />
+                      The boardroom for Indian founders
                     </span>
+                    <h1 className="font-editorial text-gradient mt-5 text-[2.6rem] leading-[1.04] tracking-tight sm:text-6xl">
+                      Put your hardest decision in front of seven minds.
+                    </h1>
+                    <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/65">
+                      Six operators and investors argue it out, each in their own voice. A Contrarian attacks whatever wins. You get a verdict no single chatbot would give you.
+                    </p>
+                    <div className="mt-7 flex flex-wrap gap-2.5 text-xs text-white/70">
+                      {["3 rounds of live debate", "Under two minutes", "Ruin-risk guardrails in code", "Export as PDF"].map((t) => (
+                        <span key={t} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">{t}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <Constellation onSelect={(k) => setInspectSeat(k)} />
+                </section>
+
+                <section id="composer" className="mx-auto w-full max-w-3xl">
+                  <DecisionComposer
+                    prompt={prompt}
+                    onPromptChange={setPrompt}
+                    mode={mode}
+                    onModeChange={setMode}
+                    customWeights={customWeights}
+                    onWeightChange={(s, w) => setCustomWeights((prev) => ({ ...prev, [s]: w }))}
+                    onResetWeights={() => setCustomWeights({})}
+                    room={room}
+                    onRoomChange={setRoom}
+                    isBusy={isStreaming}
+                    onSubmit={handleConvene}
+                  />
+                </section>
+
+                <section>
+                  <div className="mb-5 flex items-end justify-between gap-3">
+                    <h2 className="font-editorial text-2xl text-white sm:text-3xl">Meet the room</h2>
+                    <span className="text-xs text-white/45">AI simulations from public work. Tap a seat to question them.</span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {ADVISOR_SEATS.map((seat) => (
+                      <button key={seat.key} type="button" onClick={() => setInspectSeat(seat.key)} className="glass group rounded-2xl p-4 text-left transition-transform hover:-translate-y-1" style={{ borderColor: `${seat.accentColor}33` }}>
+                        <div className="flex items-center gap-3">
+                          <SeatPortrait seat={seat} size={56} />
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold text-white">{seat.name}</div>
+                            <div className="truncate text-[11px] text-white/50">{seat.pillar}</div>
+                          </div>
+                        </div>
+                        <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-white/60">{seat.coreQuestion}</p>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {seat.signatureFrameworks.slice(0, 2).map((f) => (
+                            <span key={f} className="rounded-full px-2 py-0.5 text-[10px]" style={{ background: `${seat.accentColor}1f`, color: seat.accentColor }}>{f}</span>
+                          ))}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    ["1", "Describe the decision", "Numbers in rupees, two or three options, your deadline. The Chair reads the figures and flags what is missing."],
+                    ["2", "Watch them argue", "Openings, cross-examination, then a vote. After each round the Contrarian attacks the leading option."],
+                    ["3", "Get a verdict you can act on", "A scored call, the strongest objection, dated next steps and kill criteria, as a PDF."],
+                  ].map(([n, t, d]) => (
+                    <div key={n} className="glass rounded-2xl p-5">
+                      <span className="font-editorial text-3xl text-[#ff9e80]">{n}</span>
+                      <h3 className="mt-2 text-sm font-semibold text-white">{t}</h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-white/55">{d}</p>
+                    </div>
                   ))}
-                  <button
-                    type="button"
-                    onClick={handleResetToComposer}
-                    className="ml-1 rounded-lg border border-[#d5cec0] bg-white px-2.5 py-1 text-xs font-medium text-[#57524a] hover:bg-[#ede8dd] hover:text-[#191714]"
-                  >
-                    New
-                  </button>
+                </section>
+              </div>
+            )}
+
+            {/* ---------- Debate ---------- */}
+            {setup && (
+              <>
+                <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4">
+                  <div className="min-w-0">
+                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#ff9e80]">On the table · {setup.activeSeats.length} builders and the Contrarian</div>
+                    <h1 className="font-editorial truncate text-2xl text-white">{setup.title}</h1>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {setup.options.map((o) => (
+                      <span key={o.id} title={o.label} className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs text-white/75">
+                        <strong className="font-mono text-[#ff9e80]">{o.id}</strong> <span className="hidden sm:inline">{o.label.slice(0, 34)}{o.label.length > 34 ? "…" : ""}</span>
+                      </span>
+                    ))}
+                    <button type="button" onClick={handleResetToComposer} className="ml-1 rounded-lg border border-white/15 px-3 py-1 text-xs font-medium text-white/85 hover:bg-white/10">New</button>
+                  </div>
                 </div>
-              </div>
+
+                {(setup.assumptions?.length > 0 || setup.questions?.length > 0) && (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-white/60">
+                    {setup.assumptions.map((a) => <p key={a}>Assumed: {a}</p>)}
+                    {setup.questions.map((q) => <p key={q}>Missing: {q}</p>)}
+                  </div>
+                )}
+
+                <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_370px]">
+                  <BoardroomStage
+                    setup={setup}
+                    phaseLabel={phaseLabel}
+                    currentRound={currentRound}
+                    activeSpeech={activeSpeech}
+                    thinkingSeats={thinkingSeats}
+                    round1={round1}
+                    round2={round2}
+                    round3={round3}
+                    cruxes={cruxes}
+                    showCruxOverlay={showCruxOverlay}
+                    isStreaming={isStreaming}
+                    isPlaying={isPlaying}
+                    isPaused={isPaused}
+                    speed={speed}
+                    queueRemaining={queueRemaining}
+                    hasVerdict={Boolean(verdict)}
+                    onSelectSeat={(seat) => setInspectSeat(seat)}
+                    onSpeedChange={setSpeed}
+                    onTogglePause={handleTogglePause}
+                    onSkipToEnd={handleSkipToEnd}
+                    onNext={handleNext}
+                    onReplay={() => {
+                      if (activeSession) startReplaySession(activeSession, true);
+                    }}
+                  />
+
+                  <aside aria-label="Live transcript" className="glass flex h-[520px] min-w-0 flex-col overflow-hidden rounded-3xl xl:sticky xl:top-20 xl:h-[calc(100vh-7rem)] xl:max-h-[780px]">
+                    <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">Live transcript</span>
+                      <span className="font-mono text-[11px] text-white/40">{feed.length}</span>
+                    </div>
+                    <div ref={transcriptRef} className="scroll-dark flex-1 space-y-3 overflow-y-auto p-3">
+                      {feed.length === 0 ? (
+                        <p className="p-3 text-xs leading-relaxed text-white/45">Every call, rebuttal and vote lands here as it is said, so you can scroll back while the debate moves on.</p>
+                      ) : (
+                        [...feed].reverse().map((entry, i, arr) => {
+                          const adv = SEAT_BY_KEY[entry.seat];
+                          const newRound = i === 0 || arr[i - 1].round !== entry.round;
+                          return (
+                            <React.Fragment key={entry.id}>
+                              {newRound && (
+                                <div className="flex items-center gap-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/35">
+                                  <span className="h-px flex-1 bg-white/10" />Round {entry.round}<span className="h-px flex-1 bg-white/10" />
+                                </div>
+                              )}
+                              <button type="button" onClick={() => setInspectSeat(entry.seat)} className="rise-in flex w-full gap-2.5 text-left">
+                                <SeatPortrait seat={adv} size={34} />
+                                <span className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.07] bg-white/[0.04] px-3 py-2 hover:border-white/20">
+                                  <span className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-semibold" style={{ color: adv.accentColor }}>{adv.shortName}</span>
+                                    <span className="font-mono text-[10px] text-white/35">{entry.badge}</span>
+                                  </span>
+                                  <span className="mt-0.5 block text-[12.5px] leading-relaxed text-white/80">{entry.summary}</span>
+                                </span>
+                              </button>
+                            </React.Fragment>
+                          );
+                        })
+                      )}
+                    </div>
+                  </aside>
+                </div>
+              </>
             )}
 
-            {setup && (setup.assumptions?.length > 0 || setup.questions?.length > 0) && (
-              <div className="rounded-xl border border-[#e7e2d7] bg-[#faf8f3] px-4 py-3 text-xs text-[#3e3a34]">
-                <p className="font-semibold">Chair&apos;s brief · {setup.disclaimer}</p>
-                {setup.assumptions.map((a) => (
-                  <p key={a}>Assumed: {a}</p>
-                ))}
-                {setup.questions.map((q) => (
-                  <p key={q}>Missing: {q}</p>
-                ))}
-              </div>
-            )}
-
-            {/* Primary Stage + Live Deliberation Feed */}
-            <div className="grid gap-6 xl:grid-cols-12">
-              <div className={setup ? "min-w-0 xl:col-span-9" : "min-w-0 xl:col-span-12"}>
-                <BoardroomStage
-                  setup={setup}
-                  phaseLabel={phaseLabel}
-                  currentRound={currentRound}
-                  activeSpeech={activeSpeech}
-                  thinkingSeats={thinkingSeats}
-                  round1={round1}
-                  round2={round2}
-                  round3={round3}
-                  cruxes={cruxes}
-                  showCruxOverlay={showCruxOverlay}
-                  isStreaming={isStreaming}
-                  isPlaying={isPlaying}
-                  isPaused={isPaused}
-                  speed={speed}
-                  queueRemaining={queueRemaining}
-                  hasVerdict={Boolean(verdict)}
-                  onSelectSeat={(seat) => setInspectSeat(seat)}
-                  onSpeedChange={setSpeed}
-                  onTogglePause={handleTogglePause}
-                  onSkipToEnd={handleSkipToEnd}
-                  onReplay={() => {
-                    if (activeSession) startReplaySession(activeSession, true);
-                  }}
-                >
-                  {!setup && (
-                    <DecisionComposer
-                      prompt={prompt}
-                      onPromptChange={setPrompt}
-                      mode={mode}
-                      onModeChange={setMode}
-                      customWeights={customWeights}
-                      onWeightChange={(s, w) => setCustomWeights((prev) => ({ ...prev, [s]: w }))}
-                      onResetWeights={() => setCustomWeights({})}
-                      room={room}
-                      onRoomChange={setRoom}
-                      isBusy={isStreaming}
-                      onSubmit={handleConvene}
-                    />
-                  )}
-                </BoardroomStage>
-              </div>
-
-              {/* Live Side Key-Points Feed when council is active */}
-              {setup && (
-                <aside
-                  aria-label="Deliberation log"
-                  className="card-elevated flex max-h-[600px] min-w-0 flex-col overflow-hidden rounded-2xl xl:col-span-3"
-                >
-                  <div className="flex items-center justify-between border-b border-[#ece7dc] px-4 py-3">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-[#57524a]">
-                      Boardroom Minutes
-                    </span>
-                    <span className="font-mono text-[11px] text-[#878075]">{feed.length} entries</span>
-                  </div>
-                  <div className="flex-1 space-y-2 overflow-y-auto p-3">
-                    {feed.length === 0 ? (
-                      <p className="p-3 text-xs leading-relaxed text-[#878075]">
-                        Each advisor&apos;s call, rebuttal, and ballot logs here live. Click any entry to open their dossier.
-                      </p>
-                    ) : (
-                      feed.map((entry) => {
-                        const adv = SEAT_BY_KEY[entry.seat];
-                        return (
-                          <button
-                            key={entry.id}
-                            type="button"
-                            onClick={() => setInspectSeat(entry.seat)}
-                            className="w-full rounded-xl border border-[#ece7dc] bg-[#faf8f3] p-2.5 text-left transition-colors hover:border-[#c25934]/50 hover:bg-white"
-                          >
-                            <div className="flex items-center justify-between gap-1.5">
-                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#191714]">
-                                <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{ backgroundColor: adv.accentColor }}
-                                />
-                                {adv.shortName}
-                              </span>
-                              <span className="font-mono text-[10px] text-[#878075]">{entry.badge}</span>
-                            </div>
-                            <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-[#4b463e]">
-                              {entry.summary}
-                            </p>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </aside>
-              )}
-            </div>
-
-            {/* Executive Verdict Dossier (renders once verdict is issued) */}
+            {/* ---------- Verdict ---------- */}
             {verdict && activeSession && (
-              <VerdictDossier
-                session={activeSession}
-                onDownloadPdf={() => exportVerdictPdf(activeSession)}
-                onInspectSeat={(seat) => setInspectSeat(seat)}
-                onNewDecision={handleResetToComposer}
-              />
-            )}
-
-            {/* Quiet Advisor Roster Hint Strip when idle */}
-            {!setup && (
-              <div className="card-ivory flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs text-[#57524a]">
-                <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-[#c25934]" />
-                  <span>
-                    Click any advisor portrait around the walnut table to preview their frameworks or run a 1-on-1 consult.
-                  </span>
+              <div className="space-y-6 pt-2">
+                <VerdictHero verdict={verdict} onDownloadPdf={() => exportVerdictPdf(activeSession)} onNewDecision={handleResetToComposer} />
+                <div className="rounded-3xl bg-[#f6f3ec] p-4 text-[#191714] shadow-2xl sm:p-8">
+                  <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#878075]">The full board resolution</p>
+                  <VerdictDossier
+                    session={activeSession}
+                    onDownloadPdf={() => exportVerdictPdf(activeSession)}
+                    onInspectSeat={(seat) => setInspectSeat(seat)}
+                    onNewDecision={handleResetToComposer}
+                  />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleTabSwitch("evals")}
-                  className="font-semibold text-[#c25934] hover:underline"
-                >
-                  View 7-Stage DAG &amp; {evalReport.passRatePct}% Eval Report →
-                </button>
               </div>
             )}
           </div>
@@ -1026,7 +1057,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
         )}
       </main>
 
-      <footer className="mx-auto max-w-7xl px-4 pb-10 text-center text-xs text-[#867f74] sm:px-6">
+      <footer className={`mx-auto max-w-7xl px-4 pb-10 text-center text-xs sm:px-6 ${dk ? "text-white/35" : "text-[#867f74]"}`}>
         <p>{DISCLAIMER_OPEN}</p>
         <p>{DISCLAIMER_CLOSE} Free for personal use; never use a seat to endorse or advertise anything.</p>
       </footer>

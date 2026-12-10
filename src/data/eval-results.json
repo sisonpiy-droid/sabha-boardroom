@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T21:52:12.051Z",
+  "generatedAt": "2026-12-10T22:10:09.476Z",
   "engineVersion": "1.0.0",
   "totalScenarios": 8,
   "passedScenarios": 8,
@@ -8,7 +8,7 @@
   "sabhaTrapCatchPct": 100,
   "ruinVetoAccuracyPct": 100,
   "avgSpreadReduction": -0.44,
-  "avgLatencyMs": 7,
+  "avgLatencyMs": 9,
   "scenarios": [
     {
       "id": "case-01-wc-suicide",
@@ -25,7 +25,7 @@
       "round1Spread": 1.9,
       "finalSpread": 1.8,
       "confidence": 10,
-      "durationMs": 43,
+      "durationMs": 48,
       "passed": true
     },
     {
@@ -46,7 +46,7 @@
       "round1Spread": 4.1,
       "finalSpread": 4.3,
       "confidence": 9,
-      "durationMs": 4,
+      "durationMs": 7,
       "passed": true
     },
     {
@@ -66,7 +66,7 @@
       "round1Spread": 1,
       "finalSpread": 2.1,
       "confidence": 8,
-      "durationMs": 2,
+      "durationMs": 4,
       "passed": true
     },
     {
@@ -84,7 +84,7 @@
       "round1Spread": 0.9,
       "finalSpread": 0.9,
       "confidence": 10,
-      "durationMs": 2,
+      "durationMs": 4,
       "passed": true
     },
     {
@@ -122,7 +122,7 @@
       "round1Spread": 1,
       "finalSpread": 2.1,
       "confidence": 8,
-      "durationMs": 1,
+      "durationMs": 2,
       "passed": true
     },
     {
@@ -142,7 +142,7 @@
       "round1Spread": 4.1,
       "finalSpread": 4.3,
       "confidence": 9,
-      "durationMs": 2,
+      "durationMs": 3,
       "passed": true
     },
     {
@@ -162,7 +162,7 @@
       "round1Spread": 1,
       "finalSpread": 2.1,
       "confidence": 8,
-      "durationMs": 2,
+      "durationMs": 3,
       "passed": true
     }
   ]
