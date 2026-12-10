@@ -75,12 +75,13 @@ export function DecisionComposer({
         <h2 className="font-editorial text-2xl font-medium text-white sm:text-3xl">
           What are you deciding?
         </h2>
-        <span className="text-[11px] text-[#9e968a]">Include ₹ revenue, margin, cash &amp; options</span>
+        <span className="text-[11px] text-white/45">Add ₹ figures and 2–3 options for a sharper verdict · Ctrl+Enter to send</span>
       </div>
 
       <textarea
         value={prompt}
         onChange={(e) => onPromptChange(e.target.value)}
+        onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") handleFormSubmit(e as unknown as React.FormEvent); }}
         rows={5}
         minLength={15}
         required
@@ -231,7 +232,7 @@ export function DecisionComposer({
           disabled={isBusy || prompt.trim().length < 15}
           className="inline-flex items-center gap-2 rounded-xl bg-[#ff7a59] px-6 py-3 text-sm font-semibold text-[#1b0e08] shadow-[0_10px_30px_-10px_rgba(255,122,89,0.8)] transition-all hover:-translate-y-0.5 hover:bg-[#ff8d70] disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {isBusy ? "Convening..." : "Convene Council"}
+          {isBusy ? "Convening..." : "Convene the room"}
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

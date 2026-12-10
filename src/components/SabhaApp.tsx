@@ -24,6 +24,7 @@ import type {
   VerdictPayload,
 } from "@/lib/types";
 import { BoardroomStage, type ActiveSpeechItem } from "./BoardroomStage";
+import { ClosingCta, Faq, SampleDebate } from "./LandingSections";
 import { Constellation } from "./Constellation";
 import { CommandPalette } from "./CommandPalette";
 import { DecisionComposer } from "./DecisionComposer";
@@ -459,6 +460,10 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     transcriptRef.current?.scrollTo({ top: transcriptRef.current.scrollHeight, behavior: "smooth" });
   }, [feed.length]);
 
+  useEffect(() => {
+    if (setup) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [setup]);
+
   const handleNext = useCallback(() => pumpQueue(), [pumpQueue]);
 
   const handleTogglePause = useCallback(() => {
@@ -709,7 +714,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const dk = activeTab === "boardroom";
+  const dk = true;
   const navItems: Array<{ id: NavTab; label: string }> = [
     { id: "boardroom", label: "Boardroom" },
     { id: "sessions", label: `Sessions${sessions.length ? ` (${sessions.length})` : ""}` },
@@ -836,7 +841,11 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                     <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/65">
                       Six operators and investors argue it out, each in their own voice. A Contrarian attacks whatever wins. You get a verdict no single chatbot would give you.
                     </p>
-                    <div className="mt-7 flex flex-wrap gap-2.5 text-xs text-white/70">
+                    <div className="mt-7 flex flex-wrap items-center gap-3">
+                      <button type="button" onClick={() => document.getElementById("composer")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="rounded-xl bg-[#ff7a59] px-6 py-3 text-sm font-semibold text-[#1b0e08] shadow-[0_10px_30px_-10px_rgba(255,122,89,0.8)] transition-all hover:-translate-y-0.5 hover:bg-[#ff8d70]">Start a debate</button>
+                      <span className="text-xs text-white/45">Free · no sign-up</span>
+                    </div>
+                    <div className="mt-6 flex flex-wrap gap-2.5 text-xs text-white/70">
                       {["3 rounds of live debate", "Under two minutes", "Ruin-risk guardrails in code", "Export as PDF"].map((t) => (
                         <span key={t} className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">{t}</span>
                       ))}
@@ -900,6 +909,10 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                     </div>
                   ))}
                 </section>
+
+                <SampleDebate />
+                <Faq />
+                <ClosingCta onStart={() => document.getElementById("composer")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
               </div>
             )}
 
@@ -1013,6 +1026,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
           </div>
         )}
 
+        {activeTab !== "boardroom" && (
+        <div className="rounded-3xl bg-[#f6f3ec] p-4 text-[#191714] shadow-2xl sm:p-8">
         {activeTab === "sessions" && (
           <SessionsArchiveView
             sessions={sessions}
@@ -1055,11 +1070,13 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
             }}
           />
         )}
+        </div>
+        )}
       </main>
 
-      <footer className={`mx-auto max-w-7xl px-4 pb-10 text-center text-xs sm:px-6 ${dk ? "text-white/35" : "text-[#867f74]"}`}>
+      <footer className="mx-auto mt-10 max-w-7xl border-t border-white/10 px-4 pb-10 pt-6 text-center text-xs leading-relaxed text-white/40 sm:px-6">
         <p>{DISCLAIMER_OPEN}</p>
-        <p>{DISCLAIMER_CLOSE} Free for personal use; never use a seat to endorse or advertise anything.</p>
+        <p className="mt-1">{DISCLAIMER_CLOSE} Free for personal use; never use a seat to endorse or advertise anything.</p>
       </footer>
 
       {/* Seat Full Dossier & Live Consult Drawer */}

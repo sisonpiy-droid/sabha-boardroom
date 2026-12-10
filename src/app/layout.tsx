@@ -2,10 +2,16 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Sabha — Indian Founder Strategy Boardroom",
+  title: "Sabha: a boardroom for your hardest business decision",
   description:
-    "Six builders and a Contrarian, each debating in their own voice debate your high-stakes business decision across three structured rounds, enforce deterministic ruin-risk guardrails, and issue an auditable board resolution.",
+    "Six operators and investors debate your decision in their own voices, a Contrarian attacks the winner, and you get a scored verdict with next steps. AI simulations built from public work.",
+  openGraph: {
+    title: "Sabha: a boardroom for your hardest business decision",
+    description: "Six minds, one Contrarian, three rounds. A verdict no single chatbot would give you.",
+    type: "website",
+  },
 };
+export const viewport = { themeColor: "#0b0a09" };
 
 export default function RootLayout({
   children,
@@ -22,7 +28,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen antialiased selection:bg-[#c25934]/20 selection:text-[#191714]">
+      <body className="min-h-screen bg-[#0b0a09] antialiased selection:bg-[#ff7a59]/30 selection:text-white">
         {children}
       </body>
     </html>
