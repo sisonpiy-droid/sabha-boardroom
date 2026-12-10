@@ -20,7 +20,8 @@ export type DecisionCategory =
   | "succession_org"
   | "brand_marketing"
   | "expansion_product"
-  | "gtm_launch";
+  | "gtm_launch"
+  | "open_question";
 
 export type StanceLabel =
   | "Strong Yes"

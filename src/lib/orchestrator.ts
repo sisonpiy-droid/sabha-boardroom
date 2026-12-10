@@ -1,3 +1,4 @@
+import { frameQuestion, genericOptions, synthesizeOpenVerdict } from "./open-question";
 import {
   buildFaultLineStories,
   synthesizeConsultAnswer,
@@ -84,7 +85,7 @@ async function maybeEnrichRound1WithLlm(
     return { card: baseline, usedLive: false, tokens: 0 };
   }
   const advisor = SEAT_BY_KEY[seat];
-  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead. Distinctness rules: your "call" field must sound like you (rhythm and vocabulary from your Style samples), must not be the answer every other advisor would give, and must hinge on the one thing only your pillar notices, even if that is a different option or a lower score than the likely consensus. Use the full 0 to 10 range and score from your pillar, not from the crowd. Do not give generic best-practice advice that any chatbot could give: open with your own reflex, use your own frameworks, name the one thing from your own experience themes that changes this decision, and push back by name on another seat when you disagree.\n${personaBrief(seat)}`;
+  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, ${setup.category === "open_question" ? "a boardroom where public thinkers debate whatever question the user brings. Answer THE USER'S ACTUAL QUESTION from your own lens; do not turn it into a business-finance problem" : "an Indian founder strategy boardroom. Use Indian rupees (lakh, crore)"}. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead. Distinctness rules: your "call" field must sound like you (rhythm and vocabulary from your Style samples), must not be the answer every other advisor would give, and must hinge on the one thing only your pillar notices, even if that is a different option or a lower score than the likely consensus. Use the full 0 to 10 range and score from your pillar, not from the crowd. Do not give generic best-practice advice that any chatbot could give: open with your own reflex, use your own frameworks, name the one thing from your own experience themes that changes this decision, and push back by name on another seat when you disagree.\n${personaBrief(seat)}`;
   const user = `Decision: ${setup.decision}
 Brief: ${setup.brief}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
@@ -269,7 +270,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
 
   // STAGE 1: Chair Intake & Indian Financial Parser
   const s1Start = nowRel();
-  emit({ type: "phase", phase: "setup", label: "Parsing INR financials, options, and seat weights", t: nowRel() });
+  emit({ type: "phase", phase: "setup", label: "Framing the question, options and seats", t: nowRel() });
 
   const resolved = resolveProvider(options.providerConfig);
   const cleanPrompt = options.prompt.trim().replace(/\s+/g, " ");
@@ -291,23 +292,25 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
       Math.round(financials.monthlyRevenueLakhs * (financials.creditDays / 30) * 0.75 * 100) / 100;
   }
 
-  const extractedOptions = extractDecisionOptions(cleanPrompt, category);
+  const open = category === "open_question";
+  const framed = open && resolved.isLive ? await frameQuestion(resolved, cleanPrompt) : null;
+  const extractedOptions = framed?.options ?? (open ? genericOptions(cleanPrompt) : extractDecisionOptions(cleanPrompt, category));
   const weights = computeSeatWeights(category, financials, options.customWeights);
   const activeSeats =
     options.seats && options.seats.length >= 2
       ? SEAT_KEYS.filter((k) => options.seats!.includes(k))
       : selectActiveSeats(options.mode, weights, category);
-  const assumptions = buildMissingAssumptions(financials);
+  const assumptions = open ? [] : buildMissingAssumptions(financials);
 
   const setup: CouncilSetup = {
-    title: deriveTitle(cleanPrompt, category),
-    decision: cleanPrompt.slice(0, 260),
+    title: framed?.title ?? deriveTitle(cleanPrompt, category),
+    decision: framed?.question ?? cleanPrompt.slice(0, 260),
     category,
-    brief: cleanPrompt,
+    brief: framed ? `${framed.brief}\nUser's words: ${cleanPrompt}` : cleanPrompt,
     options: extractedOptions,
     financials,
     assumptions,
-    questions: missingQuestions(financials),
+    questions: open ? [] : missingQuestions(financials),
     disclaimer: DISCLAIMER_OPEN,
     weights,
     activeSeats,
@@ -582,12 +585,19 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
         ? `Reshape Option ${recOpt.optionId} (${recOpt.label}) before committing capital. Hard risk guardrails capped the council verdict until downside exposure is bounded.`
         : `Proceed with Option ${recOpt.optionId} (${recOpt.label}) — weighted score ${recOpt.score.toFixed(1)}/10 with ${councilConfidence}/10 council confidence — governed by the conditions and Day-45 review gate below.`;
 
+  let openSyn: Awaited<ReturnType<typeof synthesizeOpenVerdict>> = null;
+  if (open && resolved.isLive) {
+    const winner = extractedOptions.find((o) => o.id === recOpt.optionId) ?? extractedOptions[0];
+    const notes = activeSeats.map((k) => ({ seat: k, call: `${round1[k]?.call ?? ""} Would change their mind: ${round1[k]?.changeMyMind ?? "n/a"}` })).filter((n) => round1[n.seat]?.call);
+    openSyn = await synthesizeOpenVerdict(resolved, setup.decision, extractedOptions, winner, guardrails.finalBand, notes, activeSeats);
+  }
+
   const verdict: VerdictPayload = {
     band: guardrails.finalBand,
     baseBand: guardrails.baseBand,
     recommendedOptionId: recOpt.optionId,
     recommendedOptionLabel: recOpt.label,
-    call: callText,
+    call: openSyn?.call ?? callText,
     overrides: guardrails.overrides,
     optionScores: finalScores,
     spread: recOpt.spread,
@@ -610,13 +620,13 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     },
     pillarScorecard,
     remediations: guardrails.remediations,
-    conditions: draft.conditions,
-    nextSteps: draft.nextSteps,
-    cheapestTest: draft.cheapestTest,
-    killCriteria: draft.killCriteria,
+    conditions: openSyn?.conditions ?? draft.conditions,
+    nextSteps: openSyn?.nextSteps ?? draft.nextSteps,
+    cheapestTest: openSyn?.cheapestTest ?? draft.cheapestTest,
+    killCriteria: openSyn?.killCriteria ?? draft.killCriteria,
     disclaimer: DISCLAIMER_CLOSE,
     contrarian: challenges[challenges.length - 1],
-    revisitTrigger: "Day 45 formal board review — or immediately if weekly cash/conversion triggers trip.",
+    revisitTrigger: openSyn?.revisitTrigger ?? "Day 45 formal board review — or immediately if weekly cash/conversion triggers trip.",
     roundScoreHistory,
   };
 

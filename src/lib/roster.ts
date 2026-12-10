@@ -1,5 +1,5 @@
 import { computeSeatWeights, detectDecisionCategory, parseIndianFinancials } from "./financial-parser";
-import { SEAT_KEYS } from "./seats";
+import { SEAT_BY_KEY, SEAT_KEYS } from "./seats";
 import type { DecisionCategory, SeatKey } from "./types";
 
 const AFFINITY: Array<[RegExp, SeatKey]> = [
@@ -31,7 +31,7 @@ export function recommendRoom(prompt: string): { category: DecisionCategory; pic
     picks: ranked.map((seat, i) => ({
       seat,
       weight: weights[seat].weight,
-      reason: weights[seat].reason,
+      reason: category === "open_question" ? `Will ask: ${SEAT_BY_KEY[seat].coreQuestion}` : weights[seat].reason,
       recommended: i < 6,
     })),
   };

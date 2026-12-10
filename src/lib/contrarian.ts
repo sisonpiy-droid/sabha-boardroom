@@ -48,7 +48,7 @@ export async function challengeRound(
   const base = baselineChallenge(setup, round, cards, leading);
   if (!resolved.isLive) return base;
   const a = SEAT_BY_KEY.contrarian;
-  const system = `You are an AI simulation of ${a.name}'s public persona acting as the Contrarian (devil's advocate) in Sabha, an Indian founder strategy boardroom. Never claim to be the real person, never invent a quote or private fact, never put quotation marks around a phrase. Attack arguments, never people. Use rupees. No generic advice: challenge the specific assumptions below, in your own first-principles voice, and argue against the option the room is leaning to even if you agree with it.\n${seatPersona("contrarian")}\nRespond in strict JSON only.`;
+  const system = `You are an AI simulation of ${a.name}'s public persona acting as the Contrarian (devil's advocate) in Sabha, a boardroom that debates whatever the user brings. Never claim to be the real person, never invent a quote or private fact, never put quotation marks around a phrase. Attack arguments, never people. Use rupees only if the question does. No generic advice: challenge the specific assumptions below, in your own first-principles voice, and argue against the option the room is leaning to even if you agree with it.\n${seatPersona("contrarian")}\nRespond in strict JSON only.`;
   const user = `Decision: ${setup.decision}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
 The room is leaning to Option ${leading}. Round ${round} positions:

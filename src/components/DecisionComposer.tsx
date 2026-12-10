@@ -73,9 +73,9 @@ export function DecisionComposer({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-editorial text-3xl font-medium text-[#14110f] sm:text-4xl">
-          What are you deciding?
+          What should the room debate?
         </h2>
-        <span className="text-[11px] text-[#8a8378]">Add ₹ figures and 2–3 options for a sharper verdict · Ctrl+Enter to send</span>
+        <span className="text-[11px] text-[#8a8378]">Any question works. Add numbers and options for a sharper verdict · Ctrl+Enter to send</span>
       </div>
 
       <textarea
@@ -85,7 +85,7 @@ export function DecisionComposer({
         rows={5}
         minLength={15}
         required
-        placeholder="Example: ₹45L monthly revenue, 42% margin, ₹1.2 Cr cash. Options: (A) expand into 1,000 kirana stores at 45d credit, (B) test 150 stores in one city first, or (C) stay online..."
+        placeholder="Ask anything. A decision (We make ₹45L a month. Expand to 1,000 kirana stores, or pilot 150 first?), a comparison (Is Claude better than GPT for a startup?), or a question (Should I quit my job to start up?)"
         className="mt-4 w-full resize-y rounded-2xl border border-black/15 bg-[#faf8f3] px-4 py-3.5 text-[15px] leading-relaxed text-[#14110f] placeholder-[#a39b8d] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
       />
 

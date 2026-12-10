@@ -511,6 +511,10 @@ export function synthesizeCruxes(
       dim: "Narrow Beachhead vs Broad Launch",
       q: "Does the launch win one tightly defined customer group first, or spread thin across segments before any channel works?",
     },
+    open_question: {
+      dim: "Narrow Beachhead vs Broad Launch",
+      q: "Does the launch win one tightly defined customer group first, or spread thin across segments before any channel works?",
+    },
     expansion_product: {
       dim: "Core Focus vs Strategic Optionality",
       q: "Does the team have real surplus bandwidth to execute the expansion without degrading core unit economics?",

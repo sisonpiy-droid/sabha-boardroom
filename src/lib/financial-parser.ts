@@ -59,7 +59,10 @@ export function detectDecisionCategory(prompt: string): DecisionCategory {
   if (/(celebrity|cricketer|endorsement|brand campaign|influencer|creator|meta ads|performance marketing|tv ad|ipl)/i.test(p)) {
     return "brand_marketing";
   }
-  return "expansion_product";
+  if (/(expand|expansion|new city|new market|new product|new line|acquire|acquisition|\bhire\b|open a|open new|invest|₹|\brs\.?\s?\d|revenue|margin)/i.test(p)) {
+    return "expansion_product";
+  }
+  return "open_question";
 }
 
 export function parseIndianFinancials(prompt: string): ParsedFinancials {
@@ -294,6 +297,11 @@ export function extractDecisionOptions(prompt: string, category: DecisionCategor
       { id: "B", label: "Win one narrow customer segment and one channel first, then widen", riskProfile: "staged" },
       { id: "C", label: "Delay the launch and keep refining the product with design partners", isBaselineHold: true, riskProfile: "conservative" },
     ],
+    open_question: [
+      { id: "A", label: "Launch broadly across all segments and channels now", riskProfile: "aggressive" },
+      { id: "B", label: "Win one narrow customer segment and one channel first, then widen", riskProfile: "staged" },
+      { id: "C", label: "Delay the launch and keep refining the product with design partners", isBaselineHold: true, riskProfile: "conservative" },
+    ],
     expansion_product: [
       { id: "A", label: "Execute the full strategic bet immediately", riskProfile: "aggressive" },
       { id: "B", label: "Run a bounded 4-week reversible pilot with hard kill criteria", riskProfile: "staged" },
@@ -320,6 +328,7 @@ export function deriveTitle(prompt: string, category: DecisionCategory): string 
     brand_marketing: "Brand Spend & Acquisition Allocation",
     expansion_product: "Strategic Growth & Capital Allocation",
     gtm_launch: "Go-to-Market Launch Plan",
+    open_question: "Open question",
   };
   return map[category];
 }
@@ -335,6 +344,7 @@ const EXTRA_WEIGHTS: Record<DecisionCategory, Record<"speed" | "bootstrap", { w:
   brand_marketing: { speed: W(1, "Big-bang spend is not execution speed"), bootstrap: W(2, "Product depth versus paid attention") },
   expansion_product: { speed: W(2, "Learning velocity gates the expansion"), bootstrap: W(2, "Product depth and patience check the bet") },
   gtm_launch: { speed: W(3, "Launch tempo, one city or cohort at a time"), bootstrap: W(2, "Can the product sell itself without a large budget") },
+  open_question: { speed: W(3, "Launch tempo, one city or cohort at a time"), bootstrap: W(2, "Can the product sell itself without a large budget") },
 };
 
 export function computeSeatWeights(
@@ -406,6 +416,15 @@ export function computeSeatWeights(
       org: { w: 1, r: "Needs a named owner but is not the crux" },
       capital: { w: 2, r: "Launch spend must leave runway" },
     },
+    open_question: {
+      scale: { w: 1, r: "Rails matter later; first win a beachhead" },
+      demand: { w: 3, r: "Who pays, why they switch, and what behaviour changes decide the launch" },
+      economics: { w: 2, r: "Acquisition cost and payback bound how fast you can push" },
+      brand: { w: 2, r: "Positioning and trust shape early conversion" },
+      distribution: { w: 3, r: "Channel choice and the smallest real bet are the launch" },
+      org: { w: 1, r: "Needs a named owner but is not the crux" },
+      capital: { w: 2, r: "Launch spend must leave runway" },
+    },
     expansion_product: {
       scale: { w: 3, r: "Strategic positioning and multi-year compounding leverage" },
       demand: { w: 2, r: "Customer switching pull validates product-market fit" },
@@ -465,6 +484,7 @@ export function selectActiveSeats(
     brand_marketing: "demand",
     expansion_product: "distribution",
     gtm_launch: "economics",
+    open_question: "economics",
   };
   const contrarian = contrarianByCategory[category];
   if (SEAT_KEYS.includes(contrarian) && !chosen.includes(contrarian)) chosen.push(contrarian);

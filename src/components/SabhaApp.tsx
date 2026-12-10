@@ -845,12 +845,12 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
               <div className="space-y-24 pb-10 sm:space-y-28">
                 <section className="grid items-center gap-14 pt-4 lg:grid-cols-[1.05fr_0.95fr]">
                   <div className="rise-in">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c8502d]">For founders facing one-way-door decisions</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c8502d]">Ask anything. Watch a room argue it.</p>
                     <h1 className="font-editorial mt-4 text-[2.7rem] leading-[1.03] tracking-tight text-[#14110f] sm:text-[4.2rem]">
                       A boardroom for the decisions you can&apos;t undo.
                     </h1>
                     <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#4a453d]">
-                      Six operators and investors argue your problem in their own voices. A Contrarian attacks whatever wins. You leave with a scored verdict, not one blended chatbot answer.
+                      Bring a business decision, a which-is-better, or any hard question. Six operators and investors argue it in their own voices. A Contrarian attacks whatever wins. You leave with a scored verdict, not one blended chatbot answer.
                     </p>
                     <div className="mt-8 flex flex-wrap items-center gap-3">
                       <button type="button" onClick={() => document.getElementById("composer")?.scrollIntoView({ behavior: "smooth", block: "center" })} className="rounded-xl bg-[#14110f] px-6 py-3.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#2b2722]">Convene your room</button>

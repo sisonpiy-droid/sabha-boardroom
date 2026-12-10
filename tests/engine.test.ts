@@ -312,3 +312,15 @@ describe("rate limit", () => {
     expect(r.retryAfterSec).toBeGreaterThan(0);
   });
 });
+
+describe("open questions", () => {
+  it("routes non-business questions to open_question with real options", async () => {
+    const { detectDecisionCategory } = await import("../src/lib/financial-parser");
+    const { genericOptions } = await import("../src/lib/open-question");
+    const q = "Is Claude better than GPT for a startup?";
+    expect(detectDecisionCategory(q)).toBe("open_question");
+    const o = genericOptions(q);
+    expect(o[0].label.toLowerCase()).toContain("claude");
+    expect(o[1].label.toLowerCase()).toContain("gpt");
+  });
+});
