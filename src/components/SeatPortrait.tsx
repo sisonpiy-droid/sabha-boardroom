@@ -1,7 +1,10 @@
 "use client";
 
 import React from "react";
+import { Boxes, Gem, Landmark, Repeat, Route, ShieldCheck, Users } from "lucide-react";
 import type { AdvisorSeat } from "@/lib/types";
+
+const EMBLEM = { scale: Landmark, demand: Repeat, economics: Boxes, brand: Gem, distribution: Route, org: Users, capital: ShieldCheck } as const;
 
 interface SeatPortraitProps {
   seat: AdvisorSeat;
@@ -29,11 +32,12 @@ export function SeatPortrait({
 
   return (
     <div
-      className="relative inline-flex items-center justify-center select-none transition-transform duration-300"
+      className={`relative inline-flex items-center justify-center select-none transition-transform duration-300 ${speaking || dimmed ? "" : "animate-idle"}`}
       style={{
         width: size,
         height: size,
         opacity: dimmed ? 0.36 : 1,
+        animationDelay: `${(seat.key.length % 5) * 0.4}s`,
         transform: speaking ? "translateY(-4px) scale(1.06)" : selected ? "scale(1.03)" : "scale(1)",
       }}
     >
@@ -45,6 +49,20 @@ export function SeatPortrait({
           style={{ borderColor: seat.accentColor }}
         />
       )}
+
+      {/* Pillar emblem */}
+      {size >= 56 && (() => {
+        const Icon = EMBLEM[seat.key as keyof typeof EMBLEM];
+        return (
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 -right-1 z-20 flex items-center justify-center rounded-full border-2 border-white shadow-md"
+            style={{ width: size * 0.32, height: size * 0.32, backgroundColor: seat.accentColor }}
+          >
+            <Icon size={size * 0.17} color="#fff" strokeWidth={2.2} />
+          </span>
+        );
+      })()}
 
       {/* Thinking dots badge */}
       {thinking && (
