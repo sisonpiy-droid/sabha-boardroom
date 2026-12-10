@@ -1,23 +1,27 @@
 import type { ProviderConfig, ProviderId } from "./types";
 
 export interface ResolvedProvider {
-  provider: ProviderId;
+  provider: Exclude<ProviderId, "auto">;
   apiKey: string;
+  apiKeys: string[];
   model: string;
+  fallbackModels: string[];
   baseUrl: string;
   isLive: boolean;
   label: string;
 }
 
-const DEFAULT_MODELS: Record<Exclude<ProviderId, "local_analytical">, string> = {
-  gemini: "gemini-2.5-flash",
+const DEFAULT_MODELS: Record<Exclude<ProviderId, "auto" | "local_analytical">, string> = {
+  gemini: "gemini-3.5-flash-lite",
   openai: "gpt-4o-mini",
   anthropic: "claude-3-5-sonnet-latest",
   openrouter: "google/gemini-2.5-flash",
   ollama: "llama3.2",
 };
 
-const DEFAULT_BASE_URLS: Record<Exclude<ProviderId, "local_analytical">, string> = {
+const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"];
+
+const DEFAULT_BASE_URLS: Record<Exclude<ProviderId, "auto" | "local_analytical">, string> = {
   gemini: "https://generativelanguage.googleapis.com/v1beta",
   openai: "https://api.openai.com/v1",
   anthropic: "https://api.anthropic.com/v1",
@@ -25,15 +29,39 @@ const DEFAULT_BASE_URLS: Record<Exclude<ProviderId, "local_analytical">, string>
   ollama: "http://localhost:11434/v1",
 };
 
-function sanitizeError(err: unknown, secret?: string): string {
-  let msg = err instanceof Error ? err.message : String(err);
-  if (secret && secret.length > 6) {
-    msg = msg.split(secret).join("[REDACTED_KEY]");
+export function collectGeminiServerKeys(): string[] {
+  const rawList: string[] = [];
+  if (process.env.GEMINI_API_KEY) rawList.push(process.env.GEMINI_API_KEY);
+  if (process.env.GEMINI_API_KEY_FALLBACK) rawList.push(process.env.GEMINI_API_KEY_FALLBACK);
+  if (process.env.GEMINI_API_KEYS) {
+    rawList.push(...process.env.GEMINI_API_KEYS.split(/[\s,;]+/));
   }
-  return msg.replace(/(sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{8,}|Bearer\s+\S+)/g, "[REDACTED]");
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of rawList) {
+    const clean = item.trim();
+    if (clean.length >= 12 && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  }
+  return out;
 }
 
-function validateBaseUrl(url: string, provider: ProviderId): string {
+export function sanitizeProviderError(err: unknown, secrets: string[] = []): string {
+  let msg = err instanceof Error ? err.message : String(err);
+  for (const secret of secrets) {
+    if (secret && secret.length > 6) {
+      msg = msg.split(secret).join("[REDACTED_KEY]");
+    }
+  }
+  return msg.replace(
+    /(AQ\.[A-Za-z0-9_.-]{10,}|sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{8,}|Bearer\s+\S+)/g,
+    "[REDACTED]",
+  );
+}
+
+function validateBaseUrl(url: string, provider: Exclude<ProviderId, "auto">): string {
   const parsed = new URL(url);
   if (!["http:", "https:"].includes(parsed.protocol)) {
     throw new Error("Unsupported protocol for provider endpoint.");
@@ -64,144 +92,219 @@ export function resolveProvider(config?: ProviderConfig): ResolvedProvider {
     return {
       provider: "local_analytical",
       apiKey: "",
+      apiKeys: [],
       model: "sabha-analytical-v1",
+      fallbackModels: [],
       baseUrl: "",
       isLive: false,
-      label: "Sabha Analytical Engine (Deterministic + Financial Stress)",
+      label: "Sabha Analytical Engine (Zero-Key Deterministic)",
     };
   }
 
-  // If user selected a specific provider in UI
-  if (reqProvider) {
+  // Explicit external provider selected in UI (except "auto")
+  if (reqProvider && reqProvider !== "auto") {
+    const serverGeminiKeys = reqProvider === "gemini" ? collectGeminiServerKeys() : [];
     const envKey =
       reqProvider === "gemini"
-        ? process.env.GEMINI_API_KEY
+        ? serverGeminiKeys[0] || ""
         : reqProvider === "openai"
-          ? process.env.OPENAI_API_KEY
+          ? process.env.OPENAI_API_KEY || ""
           : reqProvider === "anthropic"
-            ? process.env.ANTHROPIC_API_KEY
+            ? process.env.ANTHROPIC_API_KEY || ""
             : reqProvider === "openrouter"
-              ? process.env.OPENROUTER_API_KEY
+              ? process.env.OPENROUTER_API_KEY || ""
               : "";
-    const apiKey = (config?.apiKey || envKey || "").trim();
+
+    const supplied = (config?.apiKey || "").trim();
+    const apiKeys =
+      reqProvider === "gemini"
+        ? Array.from(new Set([supplied, ...serverGeminiKeys].filter((k) => k.length >= 12)))
+        : [supplied || envKey.trim()].filter((k) => k.length >= 8);
+
+    const apiKey = apiKeys[0] || "";
     const model = (config?.model || process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS[reqProvider]).trim();
-    const baseUrl = (config?.baseUrl || (reqProvider === "ollama" ? process.env.OPENAI_BASE_URL : "") || DEFAULT_BASE_URLS[reqProvider]).trim();
+    const baseUrl = (
+      config?.baseUrl ||
+      (reqProvider === "ollama" ? process.env.OPENAI_BASE_URL : "") ||
+      DEFAULT_BASE_URLS[reqProvider]
+    ).trim();
 
     if (reqProvider === "ollama" || apiKey.length >= 8) {
+      const fallbackModels =
+        reqProvider === "gemini"
+          ? Array.from(new Set([model, ...GEMINI_FALLBACK_MODELS]))
+          : [model];
       return {
         provider: reqProvider,
         apiKey,
+        apiKeys,
         model,
+        fallbackModels,
         baseUrl,
         isLive: true,
-        label: `${reqProvider.toUpperCase()} · ${model}`,
+        label:
+          reqProvider === "gemini"
+            ? `Gemini · ${model}${apiKeys.length > 1 ? ` (${apiKeys.length}-key failover)` : ""}`
+            : `${reqProvider.toUpperCase()} · ${model}`,
       };
     }
   }
 
-  // Auto-detect server-configured provider if no explicit choice passed
-  if (!reqProvider) {
-    if (process.env.GEMINI_API_KEY) {
-      const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.gemini;
-      return {
-        provider: "gemini",
-        apiKey: process.env.GEMINI_API_KEY.trim(),
-        model,
-        baseUrl: DEFAULT_BASE_URLS.gemini,
-        isLive: true,
-        label: `GEMINI · ${model}`,
-      };
-    }
-    if (process.env.OPENROUTER_API_KEY) {
-      const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.openrouter;
-      return {
-        provider: "openrouter",
-        apiKey: process.env.OPENROUTER_API_KEY.trim(),
-        model,
-        baseUrl: DEFAULT_BASE_URLS.openrouter,
-        isLive: true,
-        label: `OPENROUTER · ${model}`,
-      };
-    }
-    if (process.env.OPENAI_API_KEY) {
-      const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.openai;
-      return {
-        provider: "openai",
-        apiKey: process.env.OPENAI_API_KEY.trim(),
-        model,
-        baseUrl: DEFAULT_BASE_URLS.openai,
-        isLive: true,
-        label: `OPENAI · ${model}`,
-      };
-    }
-    if (process.env.ANTHROPIC_API_KEY) {
-      const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.anthropic;
-      return {
-        provider: "anthropic",
-        apiKey: process.env.ANTHROPIC_API_KEY.trim(),
-        model,
-        baseUrl: DEFAULT_BASE_URLS.anthropic,
-        isLive: true,
-        label: `ANTHROPIC · ${model}`,
-      };
-    }
+  // Auto-detect server-configured provider ("auto" or omitted)
+  const serverGeminiKeys = collectGeminiServerKeys();
+  if (serverGeminiKeys.length > 0) {
+    const model = (process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.gemini).trim();
+    return {
+      provider: "gemini",
+      apiKey: serverGeminiKeys[0],
+      apiKeys: serverGeminiKeys,
+      model,
+      fallbackModels: Array.from(new Set([model, ...GEMINI_FALLBACK_MODELS])),
+      baseUrl: DEFAULT_BASE_URLS.gemini,
+      isLive: true,
+      label: `Gemini · ${model}${serverGeminiKeys.length > 1 ? ` (${serverGeminiKeys.length}-key failover)` : ""}`,
+    };
+  }
+  if (process.env.OPENROUTER_API_KEY) {
+    const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.openrouter;
+    const k = process.env.OPENROUTER_API_KEY.trim();
+    return {
+      provider: "openrouter",
+      apiKey: k,
+      apiKeys: [k],
+      model,
+      fallbackModels: [model],
+      baseUrl: DEFAULT_BASE_URLS.openrouter,
+      isLive: true,
+      label: `OPENROUTER · ${model}`,
+    };
+  }
+  if (process.env.OPENAI_API_KEY) {
+    const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.openai;
+    const k = process.env.OPENAI_API_KEY.trim();
+    return {
+      provider: "openai",
+      apiKey: k,
+      apiKeys: [k],
+      model,
+      fallbackModels: [model],
+      baseUrl: DEFAULT_BASE_URLS.openai,
+      isLive: true,
+      label: `OPENAI · ${model}`,
+    };
+  }
+  if (process.env.ANTHROPIC_API_KEY) {
+    const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.anthropic;
+    const k = process.env.ANTHROPIC_API_KEY.trim();
+    return {
+      provider: "anthropic",
+      apiKey: k,
+      apiKeys: [k],
+      model,
+      fallbackModels: [model],
+      baseUrl: DEFAULT_BASE_URLS.anthropic,
+      isLive: true,
+      label: `ANTHROPIC · ${model}`,
+    };
   }
 
   return {
     provider: "local_analytical",
     apiKey: "",
+    apiKeys: [],
     model: "sabha-analytical-v1",
+    fallbackModels: [],
     baseUrl: "",
     isLive: false,
     label: "Sabha Analytical Engine (Zero-Key Deterministic)",
   };
 }
 
+let rrCursor = 0;
+
+function orderedKeysForCall(keys: string[]): string[] {
+  if (keys.length <= 1) return keys;
+  const start = rrCursor % keys.length;
+  rrCursor = (rrCursor + 1) % keys.length;
+  return [...keys.slice(start), ...keys.slice(0, start)];
+}
+
 export async function callProviderJson<T>(
   resolved: ResolvedProvider,
   systemPrompt: string,
   userPrompt: string,
-  timeoutMs = 11000,
-): Promise<{ ok: true; data: T; tokens: number } | { ok: false; error: string }> {
+  timeoutMs = 12000,
+): Promise<{ ok: true; data: T; tokens: number; modelUsed: string } | { ok: false; error: string }> {
   if (!resolved.isLive) {
     return { ok: false, error: "Provider is in deterministic local mode." };
   }
 
   try {
     const cleanBase = validateBaseUrl(resolved.baseUrl, resolved.provider);
-    const signal = AbortSignal.timeout(timeoutMs);
 
     if (resolved.provider === "gemini") {
-      const endpoint = `${cleanBase}/models/${encodeURIComponent(resolved.model)}:generateContent`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": resolved.apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.35,
-            responseMimeType: "application/json",
-            maxOutputTokens: 1100,
-          },
-        }),
-        signal,
-      });
-      if (!res.ok) {
-        return { ok: false, error: `Gemini returned HTTP ${res.status}` };
+      const keysToTry = orderedKeysForCall(resolved.apiKeys.length ? resolved.apiKeys : [resolved.apiKey]);
+      const modelsToTry = resolved.fallbackModels.length ? resolved.fallbackModels : [resolved.model];
+      let lastErr = "Gemini request failed.";
+
+      for (const model of modelsToTry) {
+        const endpoint = `${cleanBase}/models/${encodeURIComponent(model)}:generateContent`;
+        for (const key of keysToTry) {
+          try {
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                "x-goog-api-key": key,
+              },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+                generationConfig: {
+                  temperature: 0.35,
+                  responseMimeType: "application/json",
+                  maxOutputTokens: 2048,
+                },
+              }),
+              signal: AbortSignal.timeout(timeoutMs),
+            });
+
+            if (!res.ok) {
+              lastErr = `Gemini (${model}) returned HTTP ${res.status}`;
+              if (res.status === 404) break;
+              continue;
+            }
+
+            const json = (await res.json()) as {
+              candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+              usageMetadata?: { totalTokenCount?: number };
+            };
+            const parts = json.candidates?.[0]?.content?.parts || [];
+            const rawText = parts
+              .filter((p) => !p.thought && typeof p.text === "string")
+              .map((p) => p.text)
+              .join("");
+
+            const parsed = extractJsonBlock<T>(rawText);
+            if (!parsed) {
+              lastErr = `Gemini (${model}) returned non-JSON payload.`;
+              continue;
+            }
+            return {
+              ok: true,
+              data: parsed,
+              tokens: json.usageMetadata?.totalTokenCount ?? Math.ceil(rawText.length / 4),
+              modelUsed: model,
+            };
+          } catch (innerErr) {
+            lastErr = sanitizeProviderError(innerErr, keysToTry);
+          }
+        }
       }
-      const json = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        usageMetadata?: { totalTokenCount?: number };
-      };
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const parsed = extractJsonBlock<T>(rawText);
-      if (!parsed) return { ok: false, error: "Model returned non-JSON payload." };
-      return { ok: true, data: parsed, tokens: json.usageMetadata?.totalTokenCount ?? Math.ceil(rawText.length / 4) };
+      return { ok: false, error: lastErr };
     }
+
+    const signal = AbortSignal.timeout(timeoutMs);
 
     if (resolved.provider === "anthropic") {
       const res = await fetch(`${cleanBase}/messages`, {
@@ -213,7 +316,7 @@ export async function callProviderJson<T>(
         },
         body: JSON.stringify({
           model: resolved.model,
-          max_tokens: 1100,
+          max_tokens: 1400,
           temperature: 0.35,
           system: systemPrompt,
           messages: [{ role: "user", content: userPrompt }],
@@ -234,6 +337,7 @@ export async function callProviderJson<T>(
         ok: true,
         data: parsed,
         tokens: (json.usage?.input_tokens ?? 0) + (json.usage?.output_tokens ?? 0),
+        modelUsed: resolved.model,
       };
     }
 
@@ -255,7 +359,7 @@ export async function callProviderJson<T>(
       body: JSON.stringify({
         model: resolved.model,
         temperature: 0.35,
-        max_tokens: 1100,
+        max_tokens: 1400,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
@@ -278,9 +382,10 @@ export async function callProviderJson<T>(
       ok: true,
       data: parsed,
       tokens: json.usage?.total_tokens ?? Math.ceil(rawText.length / 4),
+      modelUsed: resolved.model,
     };
   } catch (err) {
-    return { ok: false, error: sanitizeError(err, resolved.apiKey) };
+    return { ok: false, error: sanitizeProviderError(err, resolved.apiKeys) };
   }
 }
 
@@ -301,8 +406,9 @@ export function extractJsonBlock<T>(raw: string): T | null {
 
 export async function testProviderConnection(config: ProviderConfig): Promise<{
   ok: boolean;
-  provider: ProviderId;
+  provider: Exclude<ProviderId, "auto">;
   model: string;
+  keyPoolSize: number;
   latencyMs: number;
   message: string;
 }> {
@@ -313,6 +419,7 @@ export async function testProviderConnection(config: ProviderConfig): Promise<{
       ok: true,
       provider: "local_analytical",
       model: resolved.model,
+      keyPoolSize: 0,
       latencyMs: Date.now() - t0,
       message: "Built-in Sabha Analytical Engine is active and ready (zero external API keys needed).",
     };
@@ -320,9 +427,9 @@ export async function testProviderConnection(config: ProviderConfig): Promise<{
 
   const probe = await callProviderJson<{ status: string }>(
     resolved,
-    "Return valid JSON only.",
+    "Return strict JSON only.",
     'Reply with {"status":"ok"}',
-    8000,
+    9000,
   );
   const latencyMs = Date.now() - t0;
   if (!probe.ok) {
@@ -330,6 +437,7 @@ export async function testProviderConnection(config: ProviderConfig): Promise<{
       ok: false,
       provider: resolved.provider,
       model: resolved.model,
+      keyPoolSize: resolved.apiKeys.length,
       latencyMs,
       message: `Connection failed (${probe.error}). Councils will cleanly fall back to the Built-in Analytical Engine if run.`,
     };
@@ -337,8 +445,9 @@ export async function testProviderConnection(config: ProviderConfig): Promise<{
   return {
     ok: true,
     provider: resolved.provider,
-    model: resolved.model,
+    model: probe.modelUsed,
+    keyPoolSize: resolved.apiKeys.length,
     latencyMs,
-    message: `Connected to ${resolved.label} in ${latencyMs}ms.`,
+    message: `Connected to ${resolved.provider.toUpperCase()} (${probe.modelUsed}${resolved.apiKeys.length > 1 ? `, ${resolved.apiKeys.length}-key failover` : ""}) in ${latencyMs}ms.`,
   };
 }

@@ -37,6 +37,7 @@ export type VerdictBand =
   | "DO NOT PROCEED";
 
 export type ProviderId =
+  | "auto"
   | "local_analytical"
   | "gemini"
   | "openai"

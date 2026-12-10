@@ -68,9 +68,9 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   const [mode, setMode] = useState<CouncilMode>("full");
   const [customWeights, setCustomWeights] = useState<Partial<Record<SeatKey, 1 | 2 | 3>>>({});
   const [providerConfig, setProviderConfig] = useState<ProviderConfig>({
-    provider: "local_analytical",
-    model: "sabha-analytical-v1",
+    provider: "auto",
   });
+  const [serverEngineLabel, setServerEngineLabel] = useState<string>("Auto · Checking engine");
 
   // Active live boardroom state
   const [isStreaming, setIsStreaming] = useState(false);
@@ -123,7 +123,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  // Load saved sessions from localStorage on mount
+  // Load saved sessions + live server engine status on mount
   useEffect(() => {
     try {
       const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
@@ -134,6 +134,16 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     } catch {
       // ignore storage errors
     }
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => {
+        if (h?.defaultEngineMode === "LIVE_LLM") {
+          setServerEngineLabel(`Live ${h.activeModel || "Gemini"}`);
+        } else {
+          setServerEngineLabel("Zero-Key Analytical");
+        }
+      })
+      .catch(() => setServerEngineLabel("Zero-Key Analytical"));
   }, []);
 
   // Global Cmd+K / Ctrl+K shortcut
@@ -689,7 +699,11 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
           <div className="flex items-center gap-2">
             <span className="hidden items-center gap-1.5 rounded-full border border-[#dfd8ca] bg-[#faf8f3] px-2.5 py-1 text-[11px] text-[#57524a] lg:inline-flex">
               <ShieldCheck className="h-3.5 w-3.5 text-[#267358]" />
-              {providerConfig.provider === "local_analytical" ? "Zero-Key Analytical" : providerConfig.provider.toUpperCase()}
+              {providerConfig.provider === "auto"
+                ? serverEngineLabel
+                : providerConfig.provider === "local_analytical"
+                  ? "Zero-Key Analytical"
+                  : providerConfig.provider.toUpperCase()}
             </span>
             <button
               type="button"

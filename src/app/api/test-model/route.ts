@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
 const testSchema = z.object({
-  provider: z.enum(["local_analytical", "gemini", "openai", "anthropic", "openrouter", "ollama"]),
+  provider: z.enum(["auto", "local_analytical", "gemini", "openai", "anthropic", "openrouter", "ollama"]),
   apiKey: z.string().max(300).optional(),
   model: z.string().max(120).optional(),
   baseUrl: z.string().max(300).optional(),

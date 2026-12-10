@@ -16,6 +16,13 @@ interface SettingsViewProps {
 
 const PROVIDERS: Array<{ id: ProviderId; name: string; defaultModel: string; desc: string; needsKey: boolean }> = [
   {
+    id: "auto",
+    name: "Server Default (Auto Live Gemini)",
+    defaultModel: "gemini-3.5-flash-lite",
+    desc: "Automatically uses server-configured Gemini with dual-key failover and deterministic override guardrails.",
+    needsKey: false,
+  },
+  {
     id: "local_analytical",
     name: "Built-in Sabha Analytical Engine",
     defaultModel: "sabha-analytical-v1",
@@ -24,8 +31,8 @@ const PROVIDERS: Array<{ id: ProviderId; name: string; defaultModel: string; des
   },
   {
     id: "gemini",
-    name: "Google Gemini (Direct)",
-    defaultModel: "gemini-2.5-flash",
+    name: "Google Gemini (BYOK)",
+    defaultModel: "gemini-3.5-flash-lite",
     desc: "Enriches seat reasoning via Google AI Studio (x-goog-api-key header) with deterministic override protection.",
     needsKey: true,
   },
@@ -192,7 +199,7 @@ export function SettingsView({
         </div>
 
         {/* Dynamic credentials form when external provider selected */}
-        {providerConfig.provider !== "local_analytical" && (
+        {providerConfig.provider !== "local_analytical" && providerConfig.provider !== "auto" && (
           <div className="mt-5 grid gap-4 rounded-xl border border-[#e7e2d7] bg-[#faf8f3] p-4 sm:grid-cols-2">
             {selectedMeta.needsKey && (
               <div>

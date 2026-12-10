@@ -6,6 +6,7 @@ import {
   parseIndianFinancials,
   selectActiveSeats,
 } from "../src/lib/financial-parser";
+import { collectGeminiServerKeys, resolveProvider, sanitizeProviderError } from "../src/lib/llm-gateway";
 import { consultSingleSeat, runCouncil } from "../src/lib/orchestrator";
 import {
   bandForScore,
@@ -230,5 +231,34 @@ describe("End-to-End 7-Stage Multi-Agent Council Orchestrator", () => {
     expect(res.engineMode).toBe("ANALYTICAL_ENGINE");
     expect(res.reasoning.length).toBeGreaterThanOrEqual(2);
     expect(res.questionBack.length).toBeGreaterThan(10);
+  });
+
+  it("collects deduplicated Gemini server failover keys and redacts AQ/AIza secrets in errors", () => {
+    const prevPrimary = process.env.GEMINI_API_KEY;
+    const prevFallback = process.env.GEMINI_API_KEY_FALLBACK;
+    try {
+      process.env.GEMINI_API_KEY = "AQ.TestPrimaryKey1234567890";
+      process.env.GEMINI_API_KEY_FALLBACK = "AQ.TestFallbackKey0987654321";
+      const keys = collectGeminiServerKeys();
+      expect(keys).toEqual(["AQ.TestPrimaryKey1234567890", "AQ.TestFallbackKey0987654321"]);
+
+      const resolved = resolveProvider({ provider: "auto" });
+      expect(resolved.provider).toBe("gemini");
+      expect(resolved.isLive).toBe(true);
+      expect(resolved.apiKeys).toHaveLength(2);
+      expect(resolved.model).toBe("gemini-3.5-flash-lite");
+
+      const sanitized = sanitizeProviderError(
+        new Error("Upstream failure with key AQ.TestPrimaryKey1234567890 and AIzaSyDummyKey123456"),
+        keys,
+      );
+      expect(sanitized).not.toContain("AQ.TestPrimaryKey1234567890");
+      expect(sanitized).not.toContain("AIzaSyDummyKey123456");
+    } finally {
+      if (prevPrimary === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevPrimary;
+      if (prevFallback === undefined) delete process.env.GEMINI_API_KEY_FALLBACK;
+      else process.env.GEMINI_API_KEY_FALLBACK = prevFallback;
+    }
   });
 });

@@ -171,6 +171,75 @@ Return strict JSON matching:
   };
 }
 
+async function maybeEnrichRound2WithLlm(
+  resolved: ResolvedProvider,
+  setup: CouncilSetup,
+  seat: SeatKey,
+  round1: Partial<Record<SeatKey, Round1Card>>,
+  cruxes: CruxSynthesis,
+  baseline: Round2Card,
+): Promise<{ card: Round2Card; usedLive: boolean; tokens: number }> {
+  if (!resolved.isLive) {
+    return { card: baseline, usedLive: false, tokens: 0 };
+  }
+  const advisor = SEAT_BY_KEY[seat];
+  const opp = SEAT_BY_KEY[baseline.disagreeWith];
+  const oppCard = round1[baseline.disagreeWith];
+  const con = baseline.concedeTo ? SEAT_BY_KEY[baseline.concedeTo] : null;
+  const conCard = baseline.concedeTo ? round1[baseline.concedeTo] : null;
+
+  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff.`;
+  const user = `Decision: ${setup.decision}
+Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
+Your Round 1 stance: backed Option ${round1[seat]?.recommendedOptionId} (${round1[seat]?.call})
+Opponent to rebut (${opp.name}, ${opp.pillar}): backed Option ${oppCard?.recommendedOptionId} ("${oppCard?.call}")
+${con && conCard ? `Peer to concede a point to (${con.name}, ${con.pillar}): "${conCard.call}"` : ""}
+Chair Cruxes: ${cruxes.cruxes.map((c) => c.question).join(" | ")}
+${cruxes.pressure[seat] ? `Chair direct pressure on you: ${cruxes.pressure[seat]}` : ""}
+
+Return strict JSON:
+{
+  "disagreeSummary": "1 sharp sentence naming ${opp.shortName}'s blind spot",
+  "rebuttal": "2 crisp sentences challenging ${opp.shortName} with specific Indian business math/facts",
+  "concession": "1 sentence acknowledging a valid point from ${con ? con.shortName : "a peer"}",
+  "moveSummary": "1 sentence explaining whether your view shifted or hardened",
+  "conditionsForYes": ["concrete numeric condition 1", "concrete numeric condition 2"]
+}`;
+
+  const res = await callProviderJson<Partial<Round2Card>>(resolved, system, user, 10000);
+  if (!res.ok || !res.data) {
+    return { card: baseline, usedLive: false, tokens: 0 };
+  }
+
+  return {
+    usedLive: true,
+    tokens: res.tokens,
+    card: {
+      ...baseline,
+      disagreeSummary:
+        typeof res.data.disagreeSummary === "string" && res.data.disagreeSummary.trim().length > 10
+          ? res.data.disagreeSummary.trim()
+          : baseline.disagreeSummary,
+      rebuttal:
+        typeof res.data.rebuttal === "string" && res.data.rebuttal.trim().length > 15
+          ? res.data.rebuttal.trim()
+          : baseline.rebuttal,
+      concession:
+        typeof res.data.concession === "string" && res.data.concession.trim().length > 10
+          ? res.data.concession.trim()
+          : baseline.concession,
+      moveSummary:
+        typeof res.data.moveSummary === "string" && res.data.moveSummary.trim().length > 10
+          ? res.data.moveSummary.trim()
+          : baseline.moveSummary,
+      conditionsForYes:
+        Array.isArray(res.data.conditionsForYes) && res.data.conditionsForYes.length >= 1
+          ? res.data.conditionsForYes.map((c) => String(c).trim()).filter(Boolean).slice(0, 3)
+          : baseline.conditionsForYes,
+    },
+  };
+}
+
 export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSession> {
   const startedAt = Date.now();
   const sessionId = makeId("ses");
@@ -295,18 +364,26 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     metadata: { unanimousTriggered: cruxes.unanimousTriggered, cruxCount: cruxes.cruxes.length },
   });
 
-  // STAGE 4: Round 2 Adversarial Cross-Examination & Concession Debate
+  // STAGE 4: Round 2 Adversarial Cross-Examination & Concession Debate (Parallel Fan-Out)
   const s4Start = nowRel();
   emit({ type: "phase", phase: "round2", label: "Round 2: Adversarial rebuttals & concessions", t: nowRel() });
   emit({ type: "round_start", round: 2, t: nowRel() });
 
   const round2: Partial<Record<SeatKey, Round2Card>> = {};
-  for (const seat of activeSeats) {
-    emit({ type: "seat_start", round: 2, seat, t: nowRel() });
-    const card = synthesizeRound2Card(setup, seat, round1, cruxes);
-    round2[seat] = card;
-    emit({ type: "seat_done", round: 2, seat, card, t: nowRel() });
-  }
+  let r2LiveCount = 0;
+  let r2Tokens = 0;
+
+  await Promise.all(
+    activeSeats.map(async (seat) => {
+      emit({ type: "seat_start", round: 2, seat, t: nowRel() });
+      const baseline = synthesizeRound2Card(setup, seat, round1, cruxes);
+      const { card, usedLive, tokens } = await maybeEnrichRound2WithLlm(resolved, setup, seat, round1, cruxes, baseline);
+      if (usedLive) r2LiveCount += 1;
+      r2Tokens += tokens;
+      round2[seat] = card;
+      emit({ type: "seat_done", round: 2, seat, card, t: nowRel() });
+    }),
+  );
 
   const r2Scores = computeWeightedOptionScores(activeSeats, round2, weights, extractedOptions);
   emit({ type: "round_done", round: 2, scores: r2Scores, t: nowRel() });
@@ -317,10 +394,11 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     label: `Round 2 Cross-Examination (${activeSeats.length} Rebuttals)`,
     startMs: s4Start,
     durationMs: Math.max(6, nowRel() - s4Start),
-    engineMode: "ANALYTICAL_ENGINE",
-    status: "ok",
+    engineMode: r2LiveCount > 0 ? "LIVE_LLM" : "ANALYTICAL_ENGINE",
+    status: resolved.isLive && r2LiveCount === 0 ? "fallback" : "ok",
     summary: `${activeSeats.filter((k) => round2[k]?.moved).length}/${activeSeats.length} seats updated scores after debate`,
-    tokensEstimated: 0,
+    tokensEstimated: r2Tokens,
+    metadata: { liveSeats: r2LiveCount, totalSeats: activeSeats.length },
   });
 
   // Check whether Round 3 runs (always in full mode; in quick mode runs if spread > 3.0 or ruinRisk === likely)

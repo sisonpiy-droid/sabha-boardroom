@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 const providerSchema = z
   .object({
-    provider: z.enum(["local_analytical", "gemini", "openai", "anthropic", "openrouter", "ollama"]),
+    provider: z.enum(["auto", "local_analytical", "gemini", "openai", "anthropic", "openrouter", "ollama"]),
     apiKey: z.string().max(300).optional(),
     model: z.string().max(120).optional(),
     baseUrl: z.string().max(300).optional(),
