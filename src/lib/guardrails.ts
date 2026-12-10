@@ -31,7 +31,7 @@ const knowledgeCache: Partial<Record<SeatKey, string>> = {};
 function knowledge(seat: SeatKey): string {
   if (knowledgeCache[seat] === undefined) {
     try {
-      knowledgeCache[seat] = readFileSync(join(process.cwd(), "src/knowledge", `seat-${seat}.md`), "utf8");
+      knowledgeCache[seat] = readFileSync(join(process.cwd(), "src/knowledge", `seat-${seat}.md`), "utf8").replace(/\r/g, "");
     } catch {
       knowledgeCache[seat] = "";
     }
