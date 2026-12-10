@@ -23,15 +23,18 @@ Sabha replaces one agreeable chat response with structured adversarial deliberat
 
 ## The Seven Council Seats
 
+Each seat is an AI simulation of a public persona, built from public work. They are not the real people, do not speak for them, and are not endorsed by or affiliated with them. No quotes are invented.
+
+
 | Advisor | Pillar | Core Question |
 | --- | --- | --- |
-| **Vikramaditya Rao** | Strategy & Public Rails | Does this compound on India's digital/physical rails at 10x volume, or build brittle ops debt? |
-| **Meera Subramanian** | Product & Consumer Pull | Which Indian income cohort pays full price without discounts, and why do they switch? |
-| **Rohan Kulkarni** | Unit Economics & Execution | Does every incremental order generate positive CM2 contribution after GST, logistics, and returns? |
-| **Ananya Chatterjee** | Brand & Pricing Power | Does this build durable recall and pricing power, or trap the brand in discounting? |
-| **Devika Nair** | Distribution & Channels | How does inventory physically reach buyers across D2C, marketplaces, quick commerce, and kirana trade? |
-| **Suresh Bhandari** | People, Family & Governance | Who owns execution on Monday morning, and does the company run when founders step back? |
-| **Kabir Malhotra** | Capital & Downside Risk | What happens to cash runway, receivables, and survival if assumptions slip 30%? |
+| **Nandan Nilekani** | Strategy & Public Rails | Does this compound on India's digital/physical rails at 10x volume, or build brittle ops debt? |
+| **Kunal Shah** | Product & Consumer Pull | Which Indian income cohort pays full price without discounts, and why do they switch? |
+| **Tim Cook** | Unit Economics & Execution | Does every incremental order generate positive CM2 contribution after GST, logistics, and returns? |
+| **Falguni Nayar** | Brand & Pricing Power | Does this build durable recall and pricing power, or trap the brand in discounting? |
+| **Nikhil Kamath** | Distribution & Channels | How does inventory physically reach buyers across D2C, marketplaces, quick commerce, and kirana trade? |
+| **Harsh Mariwala** | People, Family & Governance | Who owns execution on Monday morning, and does the company run when founders step back? |
+| **Warren Buffett** | Capital & Downside Risk | What happens to cash runway, receivables, and survival if assumptions slip 30%? |
 
 ## Adversarial Evaluation & Ablation (`npm run eval`)
 

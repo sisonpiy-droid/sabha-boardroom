@@ -1,6 +1,6 @@
 # Sabha: start here
 
-An AI simulation of seven fictional advisors that debate one Indian founder decision and return a scored verdict (GO, GO WITH CONDITIONS, RESHAPE, DON'T DO IT or WAIT). The seats are not real people. Not financial, legal or investment advice.
+An AI simulation of seven AI personas built from real founders' and investors' public work that debate one Indian founder decision and return a scored verdict (GO, GO WITH CONDITIONS, RESHAPE, DON'T DO IT or WAIT). The seats are not real people. Not financial, legal or investment advice.
 
 ## Pick a path
 | Path | Setup | You get |
@@ -17,4 +17,4 @@ Include the business, numbers (monthly revenue, margin, cash, burn in ₹), two 
 Example: `Sabha: protein snack brand, ₹40 lakh monthly revenue, 45% margin, ₹1.2 crore cash, ₹15 lakh burn. Spend ₹50 lakh on a celebrity deal, creators and performance ads, or hold the cash? Decide in two weeks.`
 
 ## Rules of use
-Simulation only; never present a seat's words as a real person's. Do not use a seat to advertise or endorse anything. Free, personal use.
+Simulation only; never present a seat's words as the real person's. Do not use a seat or a name to advertise or endorse anything. Do not use a seat to advertise or endorse anything. Free, personal use.

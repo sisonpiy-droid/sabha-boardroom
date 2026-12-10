@@ -16,7 +16,7 @@ import {
   parseIndianFinancials,
   selectActiveSeats,
 } from "./financial-parser";
-import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN, missingQuestions, seatQuotes, verifyQuotes } from "./guardrails";
+import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN, missingQuestions, seatPersona, verifyQuotes } from "./guardrails";
 import { callProviderJson, resolveProvider, type ResolvedProvider } from "./llm-gateway";
 import {
   clampScore,
@@ -61,6 +61,10 @@ function verifyCard<T>(card: T, seat: SeatKey): T {
   return walk(card) as T;
 }
 
+function personaBrief(seat: SeatKey): string {
+  return seatPersona(seat);
+}
+
 function makeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}_${Date.now().toString(36)}_${rand}`;
@@ -76,7 +80,7 @@ async function maybeEnrichRound1WithLlm(
     return { card: baseline, usedLive: false, tokens: 0 };
   }
   const advisor = SEAT_BY_KEY[seat];
-  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Quote rule: only these verbatim lines may appear in quotation marks, with their id: ${JSON.stringify(seatQuotes(seat))}; everything else is paraphrase without quotation marks. You are a fictional simulated advisor, never claim to be a real person.`;
+  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead.\n${personaBrief(seat)}`;
   const user = `Decision: ${setup.decision}
 Brief: ${setup.brief}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
@@ -197,7 +201,7 @@ async function maybeEnrichRound2WithLlm(
   const con = baseline.concedeTo ? SEAT_BY_KEY[baseline.concedeTo] : null;
   const conCard = baseline.concedeTo ? round1[baseline.concedeTo] : null;
 
-  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff. Quote rule: only these verbatim lines may appear in quotation marks, with their id: ${JSON.stringify(seatQuotes(seat))}; everything else is paraphrase without quotation marks. You are a fictional simulated advisor, never claim to be a real person.`;
+  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead.\n${personaBrief(seat)}`;
   const user = `Decision: ${setup.decision}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
 Your Round 1 stance: backed Option ${round1[seat]?.recommendedOptionId} (${round1[seat]?.call})

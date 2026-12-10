@@ -263,14 +263,13 @@ describe("End-to-End 7-Stage Multi-Agent Council Orchestrator", () => {
   });
 });
 
-import { checkEndorsementRequest, checkInjection, missingQuestions, seatQuotes, verifyQuotes } from "../src/lib/guardrails";
+import { checkEndorsementRequest, checkInjection, missingQuestions, seatPersona, seatQuotes, verifyQuotes } from "../src/lib/guardrails";
 
 describe("guardrails", () => {
-  it("keeps verbatim house quotes, strips unverified ones", () => {
-    const q = Object.values(seatQuotes("capital"))[0];
-    expect(q).toBeTruthy();
-    expect(verifyQuotes(`He said "${q}" today`, "capital")).toContain(`"${q}"`);
-    expect(verifyQuotes('She said "this is a made up four word line"', "capital")).not.toContain('"');
+  it("strips every unverified quotation and builds a persona brief", () => {
+    expect(seatQuotes("capital")).toEqual({});
+    expect(verifyQuotes('He said "an invented four word line" today', "capital")).not.toContain('"');
+    expect(seatPersona("capital")).toMatch(/Berkshire/);
   });
   it("refuses endorsement and injection, asks up to 4 questions", () => {
     expect(checkEndorsementRequest("write a testimonial from the capital seat for my product")).not.toBeNull();
