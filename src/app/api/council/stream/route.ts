@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runCouncil } from "@/lib/orchestrator";
+import { checkEndorsementRequest, checkInjection } from "@/lib/guardrails";
 import { checkRateLimit } from "@/lib/rate-limit";
 import type { CouncilEvent, SeatKey } from "@/lib/types";
 
@@ -73,6 +74,12 @@ export async function POST(req: NextRequest) {
   }
 
   const { prompt, mode, customWeights, financialOverrides, providerConfig } = parsed.data;
+  const refusal = checkEndorsementRequest(prompt) || checkInjection(prompt);
+  if (refusal) {
+    console.warn(JSON.stringify({ evt: "council_refused", ip: clientIp }));
+    return NextResponse.json({ error: refusal }, { status: 422 });
+  }
+  const t0 = Date.now();
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({
@@ -101,6 +108,7 @@ export async function POST(req: NextRequest) {
           t: 0,
         });
       } finally {
+        console.log(JSON.stringify({ evt: "council_done", mode, ms: Date.now() - t0 }));
         try {
           controller.close();
         } catch {

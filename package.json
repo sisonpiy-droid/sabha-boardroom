@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "eval": "tsx scripts/run-eval.ts"
+    "eval": "tsx scripts/run-eval.ts",
+    "package": "node scripts/build-packages.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",

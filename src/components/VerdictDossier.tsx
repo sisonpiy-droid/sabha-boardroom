@@ -550,6 +550,7 @@ export function VerdictDossier({
           </p>
         </div>
       </div>
+      <p className="text-center text-xs text-[#867f74]">{v.disclaimer}</p>
     </section>
   );
 }

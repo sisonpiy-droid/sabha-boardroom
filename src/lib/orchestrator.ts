@@ -16,6 +16,7 @@ import {
   parseIndianFinancials,
   selectActiveSeats,
 } from "./financial-parser";
+import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN, missingQuestions, seatQuotes, verifyQuotes } from "./guardrails";
 import { callProviderJson, resolveProvider, type ResolvedProvider } from "./llm-gateway";
 import {
   clampScore,
@@ -52,6 +53,14 @@ export interface RunCouncilOptions {
   onEvent?: (event: CouncilEvent) => void;
 }
 
+/** Strip quotation marks from any string in a card that is not a verbatim house quote of that seat. */
+function verifyCard<T>(card: T, seat: SeatKey): T {
+  const walk = (v: unknown): unknown =>
+    typeof v === "string" ? verifyQuotes(v, seat) : Array.isArray(v) ? v.map(walk)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v;
+  return walk(card) as T;
+}
+
 function makeId(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   return `${prefix}_${Date.now().toString(36)}_${rand}`;
@@ -67,7 +76,7 @@ async function maybeEnrichRound1WithLlm(
     return { card: baseline, usedLive: false, tokens: 0 };
   }
   const advisor = SEAT_BY_KEY[seat];
-  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff.`;
+  const system = `You are ${advisor.name}, ${advisor.title} on Sabha, an Indian founder strategy boardroom. Pillar: ${advisor.pillar}. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Use Indian rupees (lakh, crore). Never use fluff. Quote rule: only these verbatim lines may appear in quotation marks, with their id: ${JSON.stringify(seatQuotes(seat))}; everything else is paraphrase without quotation marks. You are a fictional simulated advisor, never claim to be a real person.`;
   const user = `Decision: ${setup.decision}
 Brief: ${setup.brief}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
@@ -188,7 +197,7 @@ async function maybeEnrichRound2WithLlm(
   const con = baseline.concedeTo ? SEAT_BY_KEY[baseline.concedeTo] : null;
   const conCard = baseline.concedeTo ? round1[baseline.concedeTo] : null;
 
-  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff.`;
+  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff. Quote rule: only these verbatim lines may appear in quotation marks, with their id: ${JSON.stringify(seatQuotes(seat))}; everything else is paraphrase without quotation marks. You are a fictional simulated advisor, never claim to be a real person.`;
   const user = `Decision: ${setup.decision}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
 Your Round 1 stance: backed Option ${round1[seat]?.recommendedOptionId} (${round1[seat]?.call})
@@ -287,6 +296,8 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     options: extractedOptions,
     financials,
     assumptions,
+    questions: missingQuestions(financials),
+    disclaimer: DISCLAIMER_OPEN,
     weights,
     activeSeats,
     mode: options.mode,
@@ -324,7 +335,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
       const { card, usedLive, tokens } = await maybeEnrichRound1WithLlm(resolved, setup, seat, baseline);
       if (usedLive) r1LiveCount += 1;
       r1Tokens += tokens;
-      round1[seat] = card;
+      round1[seat] = verifyCard(card, seat);
       emit({ type: "seat_done", round: 1, seat, card, t: nowRel() });
     }),
   );
@@ -380,7 +391,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
       const { card, usedLive, tokens } = await maybeEnrichRound2WithLlm(resolved, setup, seat, round1, cruxes, baseline);
       if (usedLive) r2LiveCount += 1;
       r2Tokens += tokens;
-      round2[seat] = card;
+      round2[seat] = verifyCard(card, seat);
       emit({ type: "seat_done", round: 2, seat, card, t: nowRel() });
     }),
   );
@@ -436,7 +447,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     for (const seat of activeSeats) {
       emit({ type: "seat_start", round: 3, seat, t: nowRel() });
       const card = synthesizeRound3Card(setup, seat, round2, draft);
-      round3[seat] = card;
+      round3[seat] = verifyCard(card, seat);
       emit({ type: "seat_done", round: 3, seat, card, t: nowRel() });
     }
 
@@ -581,6 +592,7 @@ export async function runCouncil(options: RunCouncilOptions): Promise<CouncilSes
     nextSteps: draft.nextSteps,
     cheapestTest: draft.cheapestTest,
     killCriteria: draft.killCriteria,
+    disclaimer: DISCLAIMER_CLOSE,
     revisitTrigger: "Day 45 formal board review — or immediately if weekly cash/conversion triggers trip.",
     roundScoreHistory,
   };

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Menu, X, Search, MessageSquare, ShieldCheck } from "lucide-react";
+import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN } from "@/lib/disclaimer";
 import { exportVerdictPdf } from "@/lib/pdf-export";
 import { SEAT_BY_KEY } from "@/lib/seats";
 import type {
@@ -798,6 +799,18 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
               </div>
             )}
 
+            {setup && (setup.assumptions?.length > 0 || setup.questions?.length > 0) && (
+              <div className="rounded-xl border border-[#e7e2d7] bg-[#faf8f3] px-4 py-3 text-xs text-[#3e3a34]">
+                <p className="font-semibold">Chair&apos;s brief · {setup.disclaimer}</p>
+                {setup.assumptions.map((a) => (
+                  <p key={a}>Assumed: {a}</p>
+                ))}
+                {setup.questions.map((q) => (
+                  <p key={q}>Missing: {q}</p>
+                ))}
+              </div>
+            )}
+
             {/* Primary Stage + Live Deliberation Feed */}
             <div className="grid gap-6 xl:grid-cols-12">
               <div className={setup ? "min-w-0 xl:col-span-9" : "min-w-0 xl:col-span-12"}>
@@ -965,6 +978,11 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
           />
         )}
       </main>
+
+      <footer className="mx-auto max-w-7xl px-4 pb-10 text-center text-xs text-[#867f74] sm:px-6">
+        <p>{DISCLAIMER_OPEN}</p>
+        <p>{DISCLAIMER_CLOSE} Free for personal use; never use a seat to endorse or advertise anything.</p>
+      </footer>
 
       {/* Seat Full Dossier & Live Consult Drawer */}
       <SeatDossierModal

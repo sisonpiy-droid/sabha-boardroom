@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { DISCLAIMER_CLOSE, DISCLAIMER_OPEN } from "./disclaimer";
 import { SEAT_BY_KEY } from "./seats";
 import type { CouncilSession } from "./types";
 
@@ -72,6 +73,10 @@ export function exportVerdictPdf(session: CouncilSession): void {
   );
   doc.setTextColor(176, 174, 165);
   doc.text(cleanPdfText(`Engine: ${session.setup.providerLabel}`), margin, 70);
+  doc.setTextColor(34, 31, 27);
+  doc.setFontSize(8);
+  doc.text(cleanPdfText(DISCLAIMER_OPEN), margin, 96);
+  y = 112;
 
   y = 106;
 
@@ -161,7 +166,7 @@ export function exportVerdictPdf(session: CouncilSession): void {
   doc.setFontSize(8);
   doc.setTextColor(134, 127, 116);
   doc.text(
-    "Sabha Boardroom - Multi-agent strategy deliberation aid. Not financial, legal, or investment advice.",
+    DISCLAIMER_CLOSE,
     margin,
     pageH - 22,
   );

@@ -118,6 +118,8 @@ export interface CouncilSetup {
   options: DecisionOption[];
   financials: ParsedFinancials;
   assumptions: string[];
+  questions: string[];
+  disclaimer: string;
   weights: Record<SeatKey, SeatWeight>;
   activeSeats: SeatKey[];
   mode: CouncilMode;
@@ -266,6 +268,7 @@ export interface VerdictPayload {
   cheapestTest: string;
   killCriteria: string;
   revisitTrigger: string;
+  disclaimer: string;
   roundScoreHistory: Array<{
     round: 1 | 2 | 3;
     recommendedScore: number;
