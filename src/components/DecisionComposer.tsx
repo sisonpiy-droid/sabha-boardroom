@@ -168,7 +168,8 @@ export function DecisionComposer({
                 mode === "full" ? "bg-[#2c2722] text-[#faf8f3]" : "text-[#8f877b] hover:text-[#d6cebf]"
               }`}
             >
-              Full council <span className="text-[10.5px] text-[#9e968a]">7 seats · 3 rounds</span>
+              Full <span className="hidden text-[10.5px] text-[#9e968a] sm:inline">7 seats · 3 rounds</span>
+              <span className="text-[10.5px] text-[#9e968a] sm:hidden">(7)</span>
             </button>
             <button
               type="button"
@@ -177,7 +178,8 @@ export function DecisionComposer({
                 mode === "quick" ? "bg-[#2c2722] text-[#faf8f3]" : "text-[#8f877b] hover:text-[#d6cebf]"
               }`}
             >
-              Quick <span className="text-[10.5px] text-[#9e968a]">4 seats · 2 rounds</span>
+              Quick <span className="hidden text-[10.5px] text-[#9e968a] sm:inline">4 seats · 2 rounds</span>
+              <span className="text-[10.5px] text-[#9e968a] sm:hidden">(4)</span>
             </button>
           </div>
 

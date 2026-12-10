@@ -51,13 +51,13 @@ interface BoardroomStageProps {
 
 // Percentage coordinates along the far rim of an elliptical boardroom table (x%, y%)
 const DESKTOP_SEAT_COORDS: Array<{ x: number; y: number; scale: number }> = [
-  { x: 9.5, y: 49, scale: 1.03 },
-  { x: 22.5, y: 31, scale: 0.96 },
-  { x: 36.2, y: 20, scale: 0.91 },
-  { x: 50.0, y: 16.5, scale: 0.89 },
-  { x: 63.8, y: 20, scale: 0.91 },
-  { x: 77.5, y: 31, scale: 0.96 },
-  { x: 90.5, y: 49, scale: 1.03 },
+  { x: 9.0, y: 42, scale: 0.98 },
+  { x: 22.0, y: 26, scale: 0.92 },
+  { x: 36.0, y: 17, scale: 0.88 },
+  { x: 50.0, y: 13.5, scale: 0.86 },
+  { x: 64.0, y: 17, scale: 0.88 },
+  { x: 78.0, y: 26, scale: 0.92 },
+  { x: 91.0, y: 42, scale: 0.98 },
 ];
 
 export function BoardroomStage({
@@ -180,7 +180,7 @@ export function BoardroomStage({
       </div>
 
       {/* DESKTOP PERSPECTIVE BOARDROOM STAGE */}
-      <div className="relative hidden md:block" style={{ minHeight: setup ? 560 : 520 }}>
+      <div className="relative hidden md:block" style={{ minHeight: setup ? 590 : 570 }}>
         {/* Architectural wall ambiance + dynamic radial speaker spotlight */}
         <div
           aria-hidden="true"
@@ -324,13 +324,13 @@ export function BoardroomStage({
 
         {/* Center Stage Focus Area: Composer (when idle) OR Live Speech / Crux Telemetry (during council) */}
         <div
-          className="relative z-30 mx-auto flex flex-col items-center justify-end px-6 pb-6"
-          style={{ paddingTop: setup ? 235 : 220 }}
+          className="relative z-30 mx-auto flex flex-col items-center justify-end px-6 pb-7"
+          style={{ paddingTop: setup ? 295 : 265 }}
         >
           {children ? (
-            <div className="w-full max-w-2xl">{children}</div>
+            <div className="w-full max-w-xl">{children}</div>
           ) : showCruxOverlay && cruxes ? (
-            <div className="animate-settle w-full max-w-2xl rounded-xl border border-[#4a3e31] bg-[#1e1b17]/95 p-4 shadow-xl">
+            <div className="animate-settle w-full max-w-xl rounded-xl border border-[#4a3e31] bg-[#1e1b17]/95 p-4 shadow-xl">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#b89552]">
                   Chair Fault-Line Synthesis
@@ -356,7 +356,7 @@ export function BoardroomStage({
           ) : activeSpeech && speakingAdvisor ? (
             <div
               key={`${activeSpeech.round}-${activeSpeech.seat}`}
-              className="animate-settle w-full max-w-2xl rounded-xl border bg-[#1d1a17]/95 p-4 shadow-2xl"
+              className="animate-settle w-full max-w-xl rounded-xl border bg-[#1d1a17]/95 p-4 shadow-2xl"
               style={{ borderColor: `${speakingAdvisor.accentColor}88` }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">

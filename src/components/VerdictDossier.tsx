@@ -63,12 +63,12 @@ export function VerdictDossier({
     .join(" ");
 
   // Round convergence SVG chart
-  const chartW = 340;
-  const chartH = 148;
-  const padL = 32;
-  const padR = 16;
+  const chartW = 360;
+  const chartH = 152;
+  const padL = 34;
+  const padR = 34;
   const padT = 16;
-  const padB = 26;
+  const padB = 28;
   const plotW = chartW - padL - padR;
   const plotH = chartH - padT - padB;
   const rounds = v.roundScoreHistory;
