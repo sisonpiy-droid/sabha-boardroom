@@ -122,7 +122,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
   };
 
   return (
-    <section aria-label="Sabha live boardroom stage" className="glass relative overflow-hidden rounded-3xl text-[#f4efe6]">
+    <section aria-label="Sabha live boardroom stage" className="relative overflow-hidden rounded-3xl border border-black/10 bg-[#14110f] text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(20,17,15,0.7)]">
       {/* Header: phase, stepper, controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">

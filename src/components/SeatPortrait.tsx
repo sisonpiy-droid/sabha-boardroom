@@ -9,6 +9,17 @@ const EMBLEM = {
   org: Users, capital: ShieldCheck, speed: Zap, bootstrap: Sprout, contrarian: Swords,
 } as const;
 
+// Hair silhouettes on a 100x100 canvas; head is a circle at (50,44) r16.
+const HAIR: Record<AdvisorSeat["portraitVariant"]["hairStyle"], string> = {
+  parted: "M33 42 Q33 24 50 24 Q67 24 67 42 Q60 33 46 34 Q38 35 33 42Z",
+  bun: "M32 46 Q30 24 50 24 Q70 24 68 46 Q64 32 50 32 Q36 32 32 46Z M44 18 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0Z",
+  "short-fade": "M34 40 Q35 26 50 26 Q65 26 66 40 Q58 33 50 33 Q42 33 34 40Z",
+  bob: "M30 58 Q26 24 50 23 Q74 24 70 58 Q66 40 62 36 Q50 30 38 36 Q34 40 30 58Z",
+  swept: "M32 42 Q34 22 54 24 Q70 26 67 42 Q58 30 44 36 Q36 38 32 42Z",
+  "silver-crop": "M34 40 Q36 27 50 27 Q64 27 66 40 Q58 34 50 34 Q42 34 34 40Z",
+  wavy: "M31 48 Q27 22 50 22 Q73 22 69 48 Q66 34 50 33 Q34 34 31 48Z",
+};
+
 interface SeatPortraitProps {
   seat: AdvisorSeat;
   size?: number;
@@ -19,59 +30,53 @@ interface SeatPortraitProps {
 }
 
 /**
- * Original generative avatar: a glowing orb with the seat's colour, initials and pillar emblem.
- * Deliberately not a likeness of anyone.
+ * Original faceless illustration built from the seat's palette. Not a likeness of anyone:
+ * no facial features, just a hair silhouette, garment and accent colour.
  */
 export function SeatPortrait({ seat, size = 84, speaking = false, thinking = false, dimmed = false, selected = false }: SeatPortraitProps) {
   const c = seat.accentColor;
+  const v = seat.portraitVariant;
   const Icon = EMBLEM[seat.key as keyof typeof EMBLEM];
-  const inner = size - 10;
+  const r = Math.round(size * 0.26);
   return (
     <div
-      className={`relative inline-flex select-none items-center justify-center transition-all duration-500 ${speaking || dimmed ? "" : "orb-float"}`}
-      style={{
-        width: size, height: size,
-        opacity: dimmed ? 0.3 : 1,
-        transform: speaking ? "scale(1.14)" : selected ? "scale(1.05)" : "scale(1)",
-        animationDelay: `${(seat.key.length % 5) * 0.45}s`,
-        filter: speaking ? `drop-shadow(0 0 22px ${c}aa)` : `drop-shadow(0 6px 14px ${c}33)`,
-      }}
+      className="relative inline-block select-none transition-all duration-300"
+      style={{ width: size, height: size, opacity: dimmed ? 0.35 : 1, transform: speaking ? "translateY(-4px) scale(1.06)" : selected ? "scale(1.04)" : "none" }}
     >
-      {/* spinning aura ring */}
-      <span
-        aria-hidden="true"
-        className={`absolute inset-0 rounded-full ${speaking ? "orb-ring" : ""}`}
-        style={{ background: `conic-gradient(from 0deg, ${c}, transparent 35%, ${c}88 60%, transparent 85%, ${c})`, opacity: speaking ? 1 : 0.55 }}
-      />
-      {speaking && <span aria-hidden="true" className="animate-speak-ring absolute inset-[-8px] rounded-full border-2" style={{ borderColor: c }} />}
-      {/* body */}
-      <span
-        className="relative flex items-center justify-center overflow-hidden rounded-full"
-        style={{
-          width: inner, height: inner,
-          background: `radial-gradient(circle at 30% 24%, color-mix(in srgb, ${c} 70%, white) 0%, ${c} 38%, color-mix(in srgb, ${c} 35%, black) 100%)`,
-          boxShadow: "inset 0 -10px 18px rgba(0,0,0,0.35), inset 0 3px 8px rgba(255,255,255,0.35)",
-        }}
-      >
-        <span aria-hidden="true" className="absolute -left-1/4 -top-1/3 h-2/3 w-3/4 rounded-full bg-white/25 blur-md" />
-        <span className="font-editorial relative font-semibold tracking-tight text-white drop-shadow" style={{ fontSize: size * 0.34 }}>
-          {seat.initials}
-        </span>
-      </span>
+      {speaking && <span aria-hidden="true" className="animate-speak-ring absolute inset-[-5px] border-2" style={{ borderColor: c, borderRadius: r + 5 }} />}
+      <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={`${seat.name}, illustrated`} style={{ borderRadius: r, boxShadow: speaking ? `0 10px 28px -8px ${c}` : "0 1px 2px rgba(0,0,0,0.12)", display: "block" }}>
+        <defs>
+          <linearGradient id={`bg-${seat.key}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={c} stopOpacity="0.95" />
+            <stop offset="1" stopColor={c} stopOpacity="0.62" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" fill={`url(#bg-${seat.key})`} />
+        <circle cx="82" cy="18" r="26" fill="#fff" opacity="0.1" />
+        {/* shoulders + garment */}
+        <path d="M14 100 Q16 68 50 64 Q84 68 86 100Z" fill={v.jacketColor} />
+        <path d="M42 64 L50 80 L58 64Z" fill={v.tieOrAccent} opacity="0.95" />
+        {/* neck + head */}
+        <rect x="44" y="54" width="12" height="13" rx="4" fill={v.skinTone} />
+        <circle cx="50" cy="44" r="16" fill={v.skinTone} />
+        {v.beard !== "none" && <path d="M36 48 Q38 66 50 66 Q62 66 64 48 Q58 56 50 56 Q42 56 36 48Z" fill={v.hairColor} opacity={v.beard === "stubble" ? 0.45 : 0.9} />}
+        <path d={HAIR[v.hairStyle]} fill={v.hairColor} />
+        {v.glasses !== "none" && (
+          <g fill="none" stroke="#161210" strokeWidth="1.6" opacity="0.85">
+            <rect x="36" y="41" width="12" height="9" rx={v.glasses === "round" ? 5 : 2} />
+            <rect x="52" y="41" width="12" height="9" rx={v.glasses === "round" ? 5 : 2} />
+            <path d="M48 45 H52" />
+          </g>
+        )}
+      </svg>
       {size >= 52 && (
-        <span
-          aria-hidden="true"
-          className="absolute -bottom-0.5 -right-0.5 z-20 flex items-center justify-center rounded-full border-2 border-[#0b0a09]"
-          style={{ width: size * 0.34, height: size * 0.34, background: "#15120f" }}
-        >
-          <Icon size={size * 0.18} color={c} strokeWidth={2.4} />
+        <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex items-center justify-center rounded-full border-2 border-white bg-[#14110f]" style={{ width: size * 0.32, height: size * 0.32 }}>
+          <Icon size={size * 0.17} color="#fff" strokeWidth={2.4} />
         </span>
       )}
       {thinking && (
-        <span aria-label={`${seat.shortName} deliberating`} className="absolute -top-3 left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/70 px-2 py-1">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="think-dot h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c }} />
-          ))}
+        <span aria-label={`${seat.shortName} deliberating`} className="absolute -top-3 left-1/2 z-20 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/80 px-2 py-1">
+          {[0, 1, 2].map((i) => <span key={i} className="think-dot h-1.5 w-1.5 rounded-full" style={{ backgroundColor: c }} />)}
         </span>
       )}
     </div>

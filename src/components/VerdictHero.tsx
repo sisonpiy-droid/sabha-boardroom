@@ -34,7 +34,7 @@ export function VerdictHero({ verdict: v, onDownloadPdf, onNewDecision }: { verd
   const top = v.optionScores.find((o) => o.optionId === v.recommendedOptionId);
   const sorted = [...v.optionScores].sort((a, z) => z.score - a.score);
   return (
-    <section aria-label="Verdict" className="glass rise-in relative overflow-hidden rounded-3xl p-6 sm:p-8">
+    <section aria-label="Verdict" className="rise-in relative overflow-hidden rounded-3xl border border-black/10 bg-[#14110f] p-6 text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(20,17,15,0.7)] sm:p-8">
       <div aria-hidden="true" className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full blur-3xl" style={{ background: `${b.color}22` }} />
       <div className="relative flex flex-wrap items-center gap-6 lg:flex-nowrap">
         <Gauge value={top?.score ?? 0} color={b.color} />
