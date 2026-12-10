@@ -69,6 +69,32 @@ export function HowItWorks() {
   );
 }
 
+export function HowSeatsAreBuilt() {
+  const cols: Array<[string, string, string[]]> = [
+    ["1 · Collect", "Public work only", ["Interviews and podcasts", "Annual letters and shareholder meetings", "Talks, essays and books"]],
+    ["2 · Compile the brain", "One brief per seat", ["Voice: how they tend to talk", "Principles and decision rules", "Frameworks and known positions", "Stories and recurring cases"]],
+    ["3 · Take a seat", "Debate in character", ["Reasons from its own lens", "Answers other seats by name", "Never invents a quote, never claims to be them"]],
+  ];
+  return (
+    <section aria-label="How each seat is built" className="rounded-3xl bg-[#0b2029] px-6 py-12 text-white sm:px-10">
+      <p className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5ad1c8]">How each seat is built</p>
+      <h2 className="font-editorial mt-3 text-center text-3xl sm:text-4xl">Public work in. <em className="text-[#f1b390]">A reasoning style out.</em></h2>
+      <div className="mt-10 grid gap-4 sm:grid-cols-3">
+        {cols.map(([t, sub, items]) => (
+          <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">{t}</div>
+            <div className="font-editorial mt-1 text-xl">{sub}</div>
+            <ul className="mt-4 space-y-2 text-[13px] text-white/70">
+              {items.map((i) => <li key={i} className="flex gap-2"><span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#5ad1c8]" />{i}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-6 text-center text-[11px] text-white/40">AI simulations built from public work. Not endorsed by the people they draw on.</p>
+    </section>
+  );
+}
+
 export function SampleDebate() {
   return (
     <section aria-label="Example debate" className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">

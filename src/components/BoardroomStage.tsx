@@ -78,7 +78,7 @@ function useReveal(total: number, ms: number, paused: boolean, resetKey: string)
   return n;
 }
 
-const STEPS = ["Openings", "Debate", "Vote", "Verdict"] as const;
+const STEPS = ["Brief", "Openings", "Fault lines", "Debate", "Vote", "Verdict"] as const;
 
 export function BoardroomStage(props: BoardroomStageProps) {
   const {
@@ -98,7 +98,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
   const bodyShown = bWords.slice(0, Math.max(0, shown - hWords.length)).join(" ");
   const typing = shown < hWords.length + bWords.length;
 
-  const stepIndex = hasVerdict ? 3 : Math.max(0, currentRound - 1);
+  const stepIndex = hasVerdict ? 5 : showCruxOverlay ? 2 : ([0, 1, 3, 4] as const)[currentRound];
 
   const meta = (key: SeatKey) => {
     const r3 = round3[key], r2 = round2[key], r1 = round1[key];
@@ -122,7 +122,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
   };
 
   return (
-    <section aria-label="Sabha live boardroom stage" className="relative overflow-hidden rounded-3xl border border-black/10 bg-[#14110f] text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(20,17,15,0.7)]">
+    <section aria-label="Sabha live boardroom stage" className="relative overflow-hidden rounded-3xl border border-black/10 bg-[#0b2029] text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(0,0,0,0.8)]">
       {/* Header: phase, stepper, controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -167,7 +167,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
       </div>
 
       {/* Table arc */}
-      <div className="relative h-[250px] sm:h-[300px]">
+      <div className="relative h-[250px] sm:h-[340px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 transition-all duration-700"
           style={{ background: `radial-gradient(420px 220px at ${activeSpeech ? COORDS[Math.max(0, ADVISOR_SEATS.findIndex((s) => s.key === activeSpeech.seat))].x : 50}% 40%, ${(speaker?.accentColor ?? "#e6c989")}30, transparent 70%)` }} />
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[34%] h-[78%] w-[92%] -translate-x-1/2 rounded-[50%] border border-white/[0.07]"
@@ -187,7 +187,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
             <button key={seat.key} type="button" onClick={() => onSelectSeat(seat.key)} title={`${seat.name}: ${seat.pillar}`}
               className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center focus:outline-none"
               style={{ left: `${pos.x}%`, top: `${pos.y}%`, zIndex: speaking ? 40 : 20 }}>
-              <SeatPortrait seat={seat} size={narrow ? 46 : 70} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} dimmed={setup ? !inRoom : false} selected={activeSpeech?.disagreeWith === seat.key} />
+              <SeatPortrait seat={seat} size={narrow ? 46 : 92} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} dimmed={setup ? !inRoom : false} selected={activeSpeech?.disagreeWith === seat.key} />
               <span className={`mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${speaking ? "bg-white text-black" : "bg-black/50 text-white/85"}`}>
                 {seat.shortName}
                 {m.ruin === "likely" && <AlertTriangle className="ml-1 inline h-3 w-3 text-[#ff6b57]" aria-label="Ruin risk likely" />}

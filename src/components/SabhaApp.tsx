@@ -24,7 +24,7 @@ import type {
   VerdictPayload,
 } from "@/lib/types";
 import { BoardroomStage, type ActiveSpeechItem } from "./BoardroomStage";
-import { ClosingCta, Faq, HowItWorks, SampleDebate, TheRoom } from "./LandingSections";
+import { ClosingCta, Faq, HowItWorks, HowSeatsAreBuilt, SampleDebate, TheRoom } from "./LandingSections";
 import { ProductMock } from "./ProductMock";
 import { CommandPalette } from "./CommandPalette";
 import { DecisionComposer } from "./DecisionComposer";
@@ -728,7 +728,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
-  const dk = false;
+  const dk = Boolean(setup) && activeTab === "boardroom";
   const navItems: Array<{ id: NavTab; label: string }> = [
     { id: "boardroom", label: "Boardroom" },
     { id: "sessions", label: `Sessions${sessions.length ? ` (${sessions.length})` : ""}` },
@@ -737,9 +737,9 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   ];
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f7f4ee] text-[#14110f]">
+    <div className={`min-h-screen overflow-x-hidden transition-colors duration-500 ${dk ? "sabha-teal text-white" : "bg-[#f7f4ee] text-[#14110f]"}`}>
       {/* Calm 4-Link Top Navigation Bar */}
-      <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${dk ? "border-white/10 bg-[#0b0a09]/70" : "border-[#e7e2d7] bg-[#f6f3ec]/95"}`}>
+      <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${dk ? "border-white/10 bg-[#07161c]/80" : "border-[#e7e2d7] bg-[#f6f3ec]/95"}`}>
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Brand Wordmark */}
           <button
@@ -879,6 +879,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
 
                 <TheRoom onSelect={(k) => setInspectSeat(k)} />
                 <HowItWorks />
+                <HowSeatsAreBuilt />
                 <div id="example" className="scroll-mt-24"><SampleDebate /></div>
                 <Faq />
                 <ClosingCta onStart={() => document.getElementById("composer")?.scrollIntoView({ behavior: "smooth", block: "center" })} />
@@ -888,23 +889,23 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
             {/* ---------- Debate ---------- */}
             {setup && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/10 bg-white px-5 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-4">
                   <div className="min-w-0">
-                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#c8502d]">On the table · {setup.activeSeats.length} builders and the Contrarian</div>
-                    <h1 className="font-editorial truncate text-2xl text-[#14110f]">{setup.title}</h1>
+                    <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#ff9e80]">On the table · {setup.activeSeats.length} builders and the Contrarian</div>
+                    <h1 className="font-editorial truncate text-2xl text-white">{setup.title}</h1>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {setup.options.map((o) => (
-                      <span key={o.id} title={o.label} className="rounded-lg border border-black/10 bg-[#f7f4ee] px-2.5 py-1 text-xs text-[#3e3a34]">
-                        <strong className="font-mono text-[#c8502d]">{o.id}</strong> <span className="hidden sm:inline">{o.label.slice(0, 34)}{o.label.length > 34 ? "…" : ""}</span>
+                      <span key={o.id} title={o.label} className="rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1 text-xs text-white/75">
+                        <strong className="font-mono text-[#ff9e80]">{o.id}</strong> <span className="hidden sm:inline">{o.label.slice(0, 34)}{o.label.length > 34 ? "…" : ""}</span>
                       </span>
                     ))}
-                    <button type="button" onClick={handleResetToComposer} className="ml-1 rounded-lg border border-black/15 px-3 py-1 text-xs font-medium text-[#14110f] hover:bg-black/[0.04]">New</button>
+                    <button type="button" onClick={handleResetToComposer} className="ml-1 rounded-lg border border-white/15 px-3 py-1 text-xs font-medium text-white/85 hover:bg-white/10">New</button>
                   </div>
                 </div>
 
                 {(setup.assumptions?.length > 0 || setup.questions?.length > 0) && (
-                  <div className="rounded-xl border border-black/10 bg-[#f1ece1] px-4 py-3 text-xs leading-relaxed text-[#5a544a]">
+                  <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs leading-relaxed text-white/55">
                     {setup.assumptions.map((a) => <p key={a}>Assumed: {a}</p>)}
                     {setup.questions.map((q) => <p key={q}>Missing: {q}</p>)}
                   </div>
@@ -938,14 +939,14 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                     }}
                   />
 
-                  <aside aria-label="Live transcript" className="flex h-[520px] min-w-0 flex-col overflow-hidden rounded-3xl border border-black/10 bg-white xl:sticky xl:top-20 xl:h-[calc(100vh-7rem)] xl:max-h-[780px]">
-                    <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
-                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5a544a]">Live transcript</span>
-                      <span className="font-mono text-[11px] text-[#8a8378]">{feed.length}</span>
+                  <aside aria-label="Live transcript" className="flex h-[520px] min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] xl:sticky xl:top-20 xl:h-[calc(100vh-7rem)] xl:max-h-[780px]">
+                    <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">Live transcript</span>
+                      <span className="font-mono text-[11px] text-white/40">{feed.length}</span>
                     </div>
                     <div ref={transcriptRef} className="flex-1 space-y-3 overflow-y-auto p-3">
                       {feed.length === 0 ? (
-                        <p className="p-3 text-xs leading-relaxed text-[#8a8378]">Every call, rebuttal and vote lands here as it is said, so you can scroll back while the debate moves on.</p>
+                        <p className="p-3 text-xs leading-relaxed text-white/45">Every call, rebuttal and vote lands here as it is said, so you can scroll back while the debate moves on.</p>
                       ) : (
                         [...feed].reverse().map((entry, i, arr) => {
                           const adv = SEAT_BY_KEY[entry.seat];
@@ -953,18 +954,18 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                           return (
                             <React.Fragment key={entry.id}>
                               {newRound && (
-                                <div className="flex items-center gap-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a39b8d]">
-                                  <span className="h-px flex-1 bg-black/10" />Round {entry.round}<span className="h-px flex-1 bg-black/10" />
+                                <div className="flex items-center gap-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/35">
+                                  <span className="h-px flex-1 bg-white/10" />Round {entry.round}<span className="h-px flex-1 bg-black/10" />
                                 </div>
                               )}
                               <button type="button" onClick={() => setInspectSeat(entry.seat)} className="rise-in flex w-full gap-2.5 text-left">
                                 <SeatPortrait seat={adv} size={34} />
-                                <span className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-black/10 bg-[#faf8f3] px-3 py-2 hover:border-black/25">
+                                <span className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.08] bg-white/[0.05] px-3 py-2 hover:border-white/25">
                                   <span className="flex items-center justify-between gap-2">
                                     <span className="text-xs font-semibold" style={{ color: adv.accentColor }}>{adv.shortName}</span>
-                                    <span className="font-mono text-[10px] text-[#a39b8d]">{entry.badge}</span>
+                                    <span className="font-mono text-[10px] text-white/35">{entry.badge}</span>
                                   </span>
-                                  <span className="mt-0.5 block text-[12.5px] leading-relaxed text-[#3e3a34]">{entry.summary}</span>
+                                  <span className="mt-0.5 block text-[12.5px] leading-relaxed text-white/80">{entry.summary}</span>
                                 </span>
                               </button>
                             </React.Fragment>
@@ -980,8 +981,8 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
             {/* ---------- Verdict ---------- */}
             {verdict && activeSession && (
               <div className="space-y-6 pt-2">
-                <VerdictHero verdict={verdict} onDownloadPdf={() => exportVerdictPdf(activeSession)} onNewDecision={handleResetToComposer} />
-                <div className="rounded-3xl border border-black/10 bg-white p-4 text-[#191714] sm:p-8">
+                <VerdictHero verdict={verdict} onInspectSeat={(k) => setInspectSeat(k)} onDownloadPdf={() => exportVerdictPdf(activeSession)} onNewDecision={handleResetToComposer} />
+                <div className="rounded-3xl bg-[#f6f3ec] p-4 text-[#191714] sm:p-8">
                   <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8a8378]">The full board resolution</p>
                   <VerdictDossier
                     session={activeSession}
@@ -1043,7 +1044,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
         )}
       </main>
 
-      <footer className="mx-auto mt-10 max-w-7xl border-t border-black/10 px-4 pb-10 pt-6 text-center text-xs leading-relaxed text-[#8a8378] sm:px-6">
+      <footer className={`mx-auto mt-10 max-w-7xl border-t px-4 pb-10 pt-6 text-center text-xs leading-relaxed sm:px-6 ${dk ? "border-white/10 text-white/35" : "border-black/10 text-[#8a8378]"}`}>
         <p>{DISCLAIMER_OPEN}</p>
         <p className="mt-1">{DISCLAIMER_CLOSE} Free for personal use; never use a seat to endorse or advertise anything.</p>
       </footer>
