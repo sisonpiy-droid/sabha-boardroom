@@ -37,7 +37,7 @@ export function SeatPortrait({ seat, size = 84, speaking = false, thinking = fal
   const c = seat.accentColor;
   const v = seat.portraitVariant;
   const Icon = EMBLEM[seat.key as keyof typeof EMBLEM];
-  const r = Math.round(size * 0.26);
+  const r = size / 2;
   return (
     <div
       className="relative inline-block select-none transition-all duration-300"

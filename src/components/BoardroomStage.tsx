@@ -78,7 +78,7 @@ function useReveal(total: number, ms: number, paused: boolean, resetKey: string)
   return n;
 }
 
-const STEPS = ["Brief", "Openings", "Fault lines", "Debate", "Vote", "Verdict"] as const;
+const STEPS = ["Framing", "Pitches", "Pressure points", "Cross-fire", "Ballot", "Ruling"] as const;
 
 export function BoardroomStage(props: BoardroomStageProps) {
   const {
@@ -122,7 +122,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
   };
 
   return (
-    <section aria-label="Sabha live boardroom stage" className="relative overflow-hidden rounded-3xl border border-black/10 bg-[#0b2029] text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(0,0,0,0.8)]">
+    <section aria-label="Sabha live boardroom stage" className="relative overflow-hidden rounded-3xl border border-black/10 bg-[#14172e] text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(0,0,0,0.8)]">
       {/* Header: phase, stepper, controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">

@@ -70,27 +70,30 @@ export function HowItWorks() {
 }
 
 export function HowSeatsAreBuilt() {
-  const cols: Array<[string, string, string[]]> = [
-    ["1 · Collect", "Public work only", ["Interviews and podcasts", "Annual letters and shareholder meetings", "Talks, essays and books"]],
-    ["2 · Compile the brain", "One brief per seat", ["Voice: how they tend to talk", "Principles and decision rules", "Frameworks and known positions", "Stories and recurring cases"]],
-    ["3 · Take a seat", "Debate in character", ["Reasons from its own lens", "Answers other seats by name", "Never invents a quote, never claims to be them"]],
+  const stages: Array<[string, string, string]> = [
+    ["Read", "Public record", "Interviews, shareholder letters, talks, essays and books. Nothing private."],
+    ["Distill", "A reasoning profile", "How they weigh risk, what they ask first, the frameworks they reuse and the positions they are known for."],
+    ["Seat", "Argues in character", "Answers your problem from that lens, rebuts others by name, and never invents a quote."],
   ];
   return (
-    <section aria-label="How each seat is built" className="rounded-3xl bg-[#0b2029] px-6 py-12 text-white sm:px-10">
-      <p className="text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5ad1c8]">How each seat is built</p>
-      <h2 className="font-editorial mt-3 text-center text-3xl sm:text-4xl">Public work in. <em className="text-[#f1b390]">A reasoning style out.</em></h2>
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">
-        {cols.map(([t, sub, items]) => (
-          <div key={t} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
-            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-white/50">{t}</div>
-            <div className="font-editorial mt-1 text-xl">{sub}</div>
-            <ul className="mt-4 space-y-2 text-[13px] text-white/70">
-              {items.map((i) => <li key={i} className="flex gap-2"><span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#5ad1c8]" />{i}</li>)}
-            </ul>
-          </div>
-        ))}
+    <section aria-label="Where the voices come from" className="overflow-hidden rounded-3xl bg-[#14172e] px-6 py-12 text-white sm:px-10">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#ffb347]">Where the voices come from</p>
+          <h2 className="font-editorial mt-2 text-3xl sm:text-4xl">From public record to a point of view.</h2>
+        </div>
+        <p className="max-w-xs text-xs text-white/45">AI simulations built from public work. Not endorsed by the people they draw on.</p>
       </div>
-      <p className="mt-6 text-center text-[11px] text-white/40">AI simulations built from public work. Not endorsed by the people they draw on.</p>
+      <ol className="mt-10 grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-stretch">
+        {stages.flatMap(([t, sub, d], i) => [
+          <li key={t} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+            <span className="font-mono-num text-xs text-[#ffb347]">0{i + 1} {t.toUpperCase()}</span>
+            <div className="font-editorial mt-2 text-xl">{sub}</div>
+            <p className="mt-2 text-[13px] leading-relaxed text-white/60">{d}</p>
+          </li>,
+          i < 2 ? <li key={`a${i}`} aria-hidden="true" className="hidden items-center justify-center text-white/25 sm:flex">→</li> : null,
+        ])}
+      </ol>
     </section>
   );
 }

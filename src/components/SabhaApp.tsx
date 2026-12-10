@@ -739,7 +739,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   return (
     <div className={`min-h-screen overflow-x-hidden transition-colors duration-500 ${dk ? "sabha-teal text-white" : "bg-[#f7f4ee] text-[#14110f]"}`}>
       {/* Calm 4-Link Top Navigation Bar */}
-      <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${dk ? "border-white/10 bg-[#07161c]/80" : "border-[#e7e2d7] bg-[#f6f3ec]/95"}`}>
+      <header className={`sticky top-0 z-40 border-b backdrop-blur-md ${dk ? "border-white/10 bg-[#0d0f22]/80" : "border-[#e7e2d7] bg-[#f6f3ec]/95"}`}>
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           {/* Brand Wordmark */}
           <button
