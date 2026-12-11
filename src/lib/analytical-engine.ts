@@ -463,11 +463,14 @@ export function synthesizeCruxes(
   const highSupporters = active.filter((k) => (round1[k]?.optionScores[aggressiveOpt.id] ?? 0) >= 6.0);
   const skeptics = active.filter((k) => !highSupporters.includes(k));
 
+  const isOpen = setup.category === "open_question";
   const cruxes: CruxItem[] = [
     {
       id: "crux-1",
-      dimension: "Speed vs Downside Survival",
-      question: `Does Option ${aggressiveOpt.id} unlock durable compounding fast enough to justify its cash and execution risk over Option ${topOpt.optionId}?`,
+      dimension: isOpen ? "The core disagreement" : "Speed vs Downside Survival",
+      question: isOpen
+        ? `Is "${aggressiveOpt.label}" really better than "${setup.options.find((o) => o.id === topOpt.optionId)?.label ?? topOpt.optionId}"?`
+        : `Does Option ${aggressiveOpt.id} unlock durable compounding fast enough to justify its cash and execution risk over Option ${topOpt.optionId}?`,
       sides: [
         {
           position: "Capture upside & move decisively",
@@ -512,8 +515,8 @@ export function synthesizeCruxes(
       q: "Does the launch win one tightly defined customer group first, or spread thin across segments before any channel works?",
     },
     open_question: {
-      dim: "Narrow Beachhead vs Broad Launch",
-      q: "Does the launch win one tightly defined customer group first, or spread thin across segments before any channel works?",
+      dim: "Facts vs Values",
+      q: "Is this disagreement about what is true, or about what matters most? What single fact would change your answer?",
     },
     expansion_product: {
       dim: "Core Focus vs Strategic Optionality",
@@ -531,11 +534,11 @@ export function synthesizeCruxes(
     question: c2.q,
     sides: [
       {
-        position: "Growth & positioning led",
+        position: isOpen ? "Bold, act on it" : "Growth & positioning led",
         seats: growthSeats.length ? growthSeats : [active[0]],
       },
       {
-        position: "Cash, unit-economics & retention led",
+        position: isOpen ? "Careful, test it first" : "Cash, unit-economics & retention led",
         seats: disciplineSeats.length ? disciplineSeats : active.slice(-1),
       },
     ],
