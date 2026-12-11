@@ -44,6 +44,18 @@ interface BoardroomStageProps {
   onReplay: () => void;
 }
 
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 640px)");
+    const f = () => setNarrow(q.matches);
+    f();
+    q.addEventListener("change", f);
+    return () => q.removeEventListener("change", f);
+  }, []);
+  return narrow;
+}
+
 /** Reveals words one by one over `ms`, pausing when paused. Resets when `resetKey` changes. */
 function useReveal(total: number, ms: number, paused: boolean, resetKey: string) {
   const [n, setN] = useState(0);
@@ -66,6 +78,12 @@ export function BoardroomStage(props: BoardroomStageProps) {
   } = props;
     const council: SeatKey[] = [...(setup?.activeSeats ?? []), "contrarian"];
   const speaker = activeSpeech ? SEAT_BY_KEY[activeSpeech.seat] : null;
+  const target = activeSpeech ? SEAT_BY_KEY[activeSpeech.disagreeWith ?? activeSpeech.concedeTo ?? ("" as SeatKey)] ?? null : null;
+  const duel = activeSpeech?.disagreeWith ? "disagree" : activeSpeech?.concedeTo ? "concede" : "open";
+  const narrow = useNarrow();
+  const [speakerLeft, setSpeakerLeft] = useState(true);
+  const turnKey = activeSpeech ? `${activeSpeech.round}-${activeSpeech.seat}` : "";
+  useEffect(() => { if (turnKey) setSpeakerLeft((v) => !v); }, [turnKey]);
 
   const hWords = useMemo(() => (activeSpeech?.headline ?? "").split(/\s+/).filter(Boolean), [activeSpeech]);
   const bWords = useMemo(() => (activeSpeech?.body ?? "").split(/\s+/).filter(Boolean), [activeSpeech]);
@@ -127,46 +145,14 @@ export function BoardroomStage(props: BoardroomStageProps) {
         </div>
       </div>
 
-      <div className="grid md:grid-cols-[264px_1fr]">
-      {/* Panel rail */}
-      <aside aria-label="The panel" className="flex gap-2 overflow-x-auto border-b border-white/[0.07] p-3 md:flex-col md:overflow-visible md:border-b-0 md:border-r">
-        {ADVISOR_SEATS.map((seat) => {
-          const inRoom = council.includes(seat.key);
-          const speaking = activeSpeech?.seat === seat.key;
-          const m = meta(seat.key);
-          return (
-            <button key={seat.key} type="button" onClick={() => onSelectSeat(seat.key)} title={`${seat.name}: ${seat.pillar}`}
-              className={`flex min-w-[210px] items-center gap-3 rounded-2xl border p-2.5 text-left transition-all md:min-w-0 ${speaking ? "bg-white/[0.09]" : "border-white/[0.06] bg-white/[0.03] hover:bg-white/[0.06]"} ${setup && !inRoom ? "opacity-40" : ""}`}
-              style={speaking ? { borderColor: seat.accentColor, boxShadow: `0 0 0 1px ${seat.accentColor}55, 0 12px 30px -16px ${seat.accentColor}` } : undefined}>
-              <SeatPortrait seat={seat} size={60} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-white">
-                  <span className="truncate">{seat.name}</span>
-                  {m.ruin === "likely" && <AlertTriangle className="h-3 w-3 shrink-0 text-[#ff6b57]" aria-label="Ruin risk likely" />}
-                </span>
-                <span className="block truncate text-[11px] text-white/45">{seat.pillar}</span>
-                <span className="mt-1.5 flex items-center gap-1.5">
-                  {speaking ? (
-                    <span className="flex h-3.5 items-end gap-[2px]" aria-label="Speaking">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="eq-bar w-[3px] rounded-full" style={{ background: seat.accentColor, animationDelay: `${i * 0.12}s` }} />)}</span>
-                  ) : typeof m.score === "number" ? (
-                    <span className="font-mono-num rounded bg-white/10 px-1.5 py-[1px] text-[10px] text-white/80">{m.top} {m.score.toFixed(1)}</span>
-                  ) : <span className="text-[10px] text-white/30">waiting</span>}
-                  {m.vote && <span className={`rounded px-1.5 py-[1px] text-[9.5px] font-semibold uppercase ${m.vote === "Dissent" ? "bg-[#ff6b57]/20 text-[#ff8b7a]" : m.vote === "Endorse" ? "bg-[#4ad4a0]/20 text-[#6fe0b3]" : "bg-[#ffb347]/20 text-[#ffb347]"}`}>{m.vote === "Endorse with Amendment" ? "Amend" : m.vote}</span>}
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </aside>
-      <div className="flex flex-col justify-center py-5">
-      {/* Now speaking */}
-      <div className="px-4 pb-5 sm:px-6" aria-live="polite">
+      {/* Duel arena */}
+      <div className="px-3 pb-2 pt-6 sm:px-8">
         {showCruxOverlay && cruxes ? (
-          <div className="rise-in rounded-2xl border border-[#e6c989]/25 bg-black/40 p-5">
+          <div className="rise-in rounded-2xl border border-[#ffb347]/25 bg-black/30 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#e6c989]">The Chair maps the fault lines</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#ffb347]">The Chair maps the pressure points</span>
               {cruxes.unanimousTriggered && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#ff7a59]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#ffae96]"><ShieldAlert className="h-3 w-3" />Too much agreement: devil's advocate forced</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ff7a59]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#ffae96]"><ShieldAlert className="h-3 w-3" />Too much agreement: devil&apos;s advocate forced</span>
               )}
             </div>
             <p className="mt-2 text-sm leading-relaxed text-white/85">{cruxes.note}</p>
@@ -180,38 +166,95 @@ export function BoardroomStage(props: BoardroomStageProps) {
             </div>
           </div>
         ) : activeSpeech && speaker ? (
-          <div key={`${activeSpeech.round}-${activeSpeech.seat}`} className="rise-in relative overflow-hidden rounded-2xl border bg-black/40 p-5 sm:p-6" style={{ borderColor: `${speaker.accentColor}66` }}>
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full blur-3xl" style={{ background: `${speaker.accentColor}33` }} />
-            <div className="relative flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: speaker.accentColor, boxShadow: `0 0 12px ${speaker.accentColor}` }} />
-                <span className="text-sm font-semibold">{speaker.name}</span>
-                <span className="text-xs text-white/50">{speaker.pillar}</span>
-              </div>
-              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-white/80">{activeSpeech.tag}</span>
+          <div key={`${activeSpeech.round}-${activeSpeech.seat}-${activeSpeech.headline.length}`}>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:gap-6">
+              {[0, 1, 2].map((slot) => {
+                if (slot === 1) {
+                  return (
+                    <div key="mid" className="flex min-w-[64px] flex-col items-center gap-1 pb-10 sm:min-w-[120px]">
+                      <span className={`font-editorial text-3xl sm:text-5xl ${duel === "disagree" ? "animate-pulse text-[#ff6b57]" : duel === "concede" ? "text-[#4ad4a0]" : "text-white/25"}`}>{duel === "disagree" ? "VS" : duel === "concede" ? "✓" : "·"}</span>
+                      <span className={`h-px w-full ${duel === "disagree" ? "animate-arc-flow bg-[#ff6b57]" : duel === "concede" ? "bg-[#4ad4a0]" : "bg-white/15"}`} />
+                      <span className="text-center text-[9.5px] uppercase tracking-[0.18em] text-white/50">{duel === "disagree" ? "rebuts" : duel === "concede" ? "concedes to" : "opens"}</span>
+                    </div>
+                  );
+                }
+                const isSpeakerSlot = (slot === 0) === speakerLeft;
+                const seat = isSpeakerSlot ? speaker : target;
+                if (!seat) {
+                  return (
+                    <div key={slot} className="flex flex-col items-center text-center">
+                      <div className="flex -space-x-5">{council.filter((k) => k !== activeSpeech.seat).slice(0, 4).map((k) => <SeatPortrait key={k} seat={SEAT_BY_KEY[k]} size={narrow ? 40 : 64} dimmed />)}</div>
+                      <div className="mt-3 text-sm font-semibold text-white/70">The room</div>
+                      <div className="text-[11px] text-white/40">listens and takes notes</div>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={slot} className="rise-in flex flex-col items-center text-center">
+                    <div className={!isSpeakerSlot && duel === "disagree" ? "animate-shake" : ""}>
+                      <SeatPortrait seat={seat} size={narrow ? 92 : 156} speaking={isSpeakerSlot} />
+                    </div>
+                    <div className="mt-3 text-sm font-semibold text-white">{seat.name}</div>
+                    <div className="hidden text-[11px] text-white/45 sm:block">{seat.pillar}</div>
+                    <span className="mt-2 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider" style={isSpeakerSlot ? { background: seat.accentColor, color: "#101226" } : { background: "rgba(255,107,87,0.18)", color: "#ff9a8a" }}>
+                      {isSpeakerSlot ? "speaking" : duel === "concede" ? "being agreed with" : "under fire"}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-            <p className={`font-editorial relative mt-3 min-h-[2.6em] text-2xl leading-tight text-white sm:text-[1.85rem] ${typing && shown <= hWords.length ? "caret" : ""}`}>{headShown}</p>
-            <p className={`relative mt-3 min-h-[3.2em] text-[15px] leading-relaxed text-white/80 ${typing && shown > hWords.length ? "caret" : ""}`}>{bodyShown}</p>
-            {activeSpeech.subline && (
-              <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11.5px] text-white/55">
-                <span>{activeSpeech.subline}</span>
-                <button type="button" onClick={() => onSelectSeat(activeSpeech.seat)} className="font-medium text-[#ffae96] underline-offset-2 hover:underline">Full card and consult</button>
+
+            <div className="relative mt-5 rounded-2xl border bg-black/35 p-5 sm:p-6" style={{ borderColor: `${speaker.accentColor}66` }} aria-live="polite">
+              <span aria-hidden="true" className="absolute -top-[9px] h-4 w-4 rotate-45 border-l border-t bg-[#101226]" style={{ borderColor: `${speaker.accentColor}66`, [speakerLeft ? "left" : "right"]: "16%" }} />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold" style={{ color: speaker.accentColor }}>{speaker.name}</span>
+                <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-[11px] text-white/75">{activeSpeech.tag}</span>
               </div>
-            )}
-            <div className="relative mt-3 h-[3px] overflow-hidden rounded-full bg-white/10">
-              <div key={`${activeSpeech.round}-${activeSpeech.seat}-${speed}`} className="turn-fill h-full rounded-full" style={{ background: speaker.accentColor, ["--turn-ms" as string]: `${turnMs}ms`, animationPlayState: isPaused ? "paused" : "running" }} />
+              <p className={`font-editorial mt-3 min-h-[2.6em] text-2xl leading-tight text-white sm:text-[1.8rem] ${typing && shown <= hWords.length ? "caret" : ""}`}>{headShown}</p>
+              <p className={`mt-3 min-h-[3.2em] text-[15px] leading-relaxed text-white/80 ${typing && shown > hWords.length ? "caret" : ""}`}>{bodyShown}</p>
+              {activeSpeech.subline && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11.5px] text-white/55">
+                  <span>{activeSpeech.subline}</span>
+                  <button type="button" onClick={() => onSelectSeat(activeSpeech.seat)} className="font-medium text-[#ffb347] underline-offset-2 hover:underline">Full card and consult</button>
+                </div>
+              )}
+              <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-white/10">
+                <div key={`${activeSpeech.round}-${activeSpeech.seat}-${speed}`} className="turn-fill h-full rounded-full" style={{ background: speaker.accentColor, ["--turn-ms" as string]: `${turnMs}ms`, animationPlayState: isPaused ? "paused" : "running" }} />
+              </div>
             </div>
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-black/30 px-5 py-6 text-center">
+          <div className="rounded-2xl border border-white/10 bg-black/30 px-5 py-8 text-center">
+            <div className="mb-4 flex justify-center -space-x-4">{council.map((k) => <SeatPortrait key={k} seat={SEAT_BY_KEY[k]} size={narrow ? 44 : 64} />)}</div>
             <p className="font-editorial text-xl text-white/90">
-              {hasVerdict ? "The room has spoken. Open the resolution below, or tap any seat to question them." : "The council is taking its seats…"}
+              {hasVerdict ? "The room has spoken. Open the ruling below, or tap any seat to question them." : "The room is taking its seats…"}
             </p>
             {isPlaying && <p className="mt-1 text-xs text-white/45">{queueRemaining} turns to go</p>}
           </div>
         )}
       </div>
-      </div>
+
+      {/* Bench */}
+      <div className="flex gap-2 overflow-x-auto border-t border-white/[0.07] px-3 py-3 sm:px-8">
+        {ADVISOR_SEATS.map((seat) => {
+          const inRoom = council.includes(seat.key);
+          const m = meta(seat.key);
+          const speaking = activeSpeech?.seat === seat.key;
+          const targeted = activeSpeech?.disagreeWith === seat.key;
+          return (
+            <button key={seat.key} type="button" onClick={() => onSelectSeat(seat.key)} title={`${seat.name}: ${seat.pillar}`}
+              className={`flex shrink-0 items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-colors ${speaking ? "border-white/40 bg-white/10" : targeted ? "border-[#ff6b57]/60 bg-[#ff6b57]/10" : "border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.07]"} ${setup && !inRoom ? "opacity-35" : ""}`}>
+              <SeatPortrait seat={seat} size={38} thinking={thinkingSeats.includes(seat.key)} />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1 text-[11.5px] font-semibold text-white">{seat.shortName}{m.ruin === "likely" && <AlertTriangle className="h-3 w-3 text-[#ff6b57]" aria-label="Ruin risk likely" />}</span>
+                <span className="block font-mono-num text-[10px] text-white/45">
+                  {typeof m.score === "number" ? `${m.top} ${m.score.toFixed(1)}` : "waiting"}
+                  {m.vote && <span className={m.vote === "Dissent" ? " text-[#ff8b7a]" : m.vote === "Endorse" ? " text-[#6fe0b3]" : " text-[#ffb347]"}> · {m.vote === "Endorse with Amendment" ? "Amend" : m.vote}</span>}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
