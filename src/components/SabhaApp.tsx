@@ -23,7 +23,7 @@ import type {
   TraceSpan,
   VerdictPayload,
 } from "@/lib/types";
-import { BoardroomStage, type ActiveSpeechItem } from "./BoardroomStage";
+import { BoardroomStage, LiveTally, type ActiveSpeechItem } from "./BoardroomStage";
 import { ClosingCta, Faq, HowItWorks, HowSeatsAreBuilt, SampleDebate, TheRoom } from "./LandingSections";
 import { ProductMock } from "./ProductMock";
 import { CommandPalette } from "./CommandPalette";
@@ -939,7 +939,9 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                     }}
                   />
 
-                  <aside aria-label="Live transcript" className="flex h-[520px] min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] xl:sticky xl:top-20 xl:h-[calc(100vh-7rem)] xl:max-h-[780px]">
+                  <div className="min-w-0 space-y-4 xl:sticky xl:top-20 xl:self-start">
+                  <LiveTally setup={setup} round1={round1} round2={round2} round3={round3} />
+                  <aside aria-label="Live transcript" className="flex h-[440px] min-w-0 flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] xl:h-[calc(100vh-22rem)] xl:min-h-[320px]">
                     <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">Live transcript</span>
                       <span className="font-mono text-[11px] text-white/40">{feed.length}</span>
@@ -974,6 +976,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                       )}
                     </div>
                   </aside>
+                  </div>
                 </div>
               </>
             )}

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ADVISOR_SEATS, SEAT_BY_KEY } from "@/lib/seats";
+import { SEAT_BY_KEY } from "@/lib/seats";
 import { SeatPortrait } from "./SeatPortrait";
 
 /** Static preview of the live debate screen for the landing hero. Illustrative paraphrase, not a quote. */
@@ -16,19 +16,28 @@ export function ProductMock() {
           <span className="ml-3 truncate text-[11px] text-white/45">Round 2 · Cross-examination</span>
           <span className="ml-auto rounded-full bg-[#ff7a59] px-2 py-0.5 text-[10px] font-semibold text-[#1b0e08]">Debate</span>
         </div>
-        <div className="flex justify-between gap-1 px-4 pb-1 pt-5">
-          {ADVISOR_SEATS.map((a) => (
-            <div key={a.key} className="flex flex-col items-center gap-1.5">
-              <SeatPortrait seat={a} size={54} speaking={a.key === "capital"} dimmed={a.key !== "capital" && a.key !== "contrarian"} />
-              <span className="text-[9px] text-white/55">{a.shortName}</span>
+        <div className="grid grid-cols-[150px_1fr]">
+          <div className="space-y-2 border-r border-white/10 p-3">
+            {(["capital", "distribution", "bootstrap", "contrarian"] as const).map((k) => {
+              const a = SEAT_BY_KEY[k]; const on = k === "capital";
+              return (
+                <div key={k} className={`flex items-center gap-2 rounded-xl border p-1.5 ${on ? "border-white/30 bg-white/10" : "border-white/[0.06] bg-white/[0.03]"}`}>
+                  <SeatPortrait seat={a} size={34} speaking={on} />
+                  <div className="min-w-0"><div className="truncate text-[10.5px] font-semibold">{a.shortName}</div><div className="font-mono-num text-[9px] text-white/45">{on ? "speaking" : k === "contrarian" ? "waiting" : "B 8.4"}</div></div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="p-4">
+            <div className="flex items-center justify-between text-[11px]"><span className="font-semibold">{s.name}</span><span className="text-white/45">Rebuttal</span></div>
+            <p className="font-editorial mt-2 text-[17px] leading-snug text-white">Growth that needs forty-five days of credit is borrowing, not growth.</p>
+            <p className="mt-2 text-[11.5px] leading-relaxed text-white/60">Cap exposure per distributor before you add a single store.</p>
+            <div className="mt-4 space-y-1.5">
+              {[["A", 26, "#ffffff55"], ["B", 88, "#ffb347"], ["C", 63, "#ffffff55"]].map(([l, w, c]) => (
+                <div key={String(l)} className="flex items-center gap-2 text-[9px] text-white/50"><span className="w-2 font-mono">{l}</span><span className="h-1 flex-1 rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${w}%`, background: String(c) }} /></span></div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div className="m-4 rounded-xl border bg-white/[0.04] p-4" style={{ borderColor: `${s.accentColor}66` }}>
-          <div className="flex items-center justify-between text-[11px]"><span className="font-semibold">{s.name}</span><span className="text-white/45">Rebuttal · Option B</span></div>
-          <p className="font-editorial mt-2 text-lg leading-snug text-white">Growth that needs forty-five days of credit is borrowing, not growth.</p>
-          <p className="mt-2 text-[12px] leading-relaxed text-white/65">Cap exposure per distributor before you add a single store. Survive the bad month first.</p>
-          <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-white/10"><div className="h-full w-2/3 rounded-full" style={{ background: s.accentColor }} /></div>
+          </div>
         </div>
       </div>
       <div className="absolute -bottom-9 right-6 hidden rotate-[2deg] rounded-xl border border-black/10 bg-white px-4 py-3 shadow-xl sm:block">

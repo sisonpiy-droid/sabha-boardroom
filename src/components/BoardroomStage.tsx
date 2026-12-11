@@ -44,28 +44,6 @@ interface BoardroomStageProps {
   onReplay: () => void;
 }
 
-/** Seats sit on an arc across the top of the table: ends low, middle high. */
-function arcCoords(n: number) {
-  return Array.from({ length: n }, (_, i) => {
-    const t = n === 1 ? 0.5 : i / (n - 1);
-    const d = (2 * t - 1) ** 2;
-    return { x: 8 + 84 * t, y: 16 + 46 * d };
-  });
-}
-const COORDS = arcCoords(ADVISOR_SEATS.length);
-
-function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const q = window.matchMedia("(max-width: 640px)");
-    const f = () => setNarrow(q.matches);
-    f();
-    q.addEventListener("change", f);
-    return () => q.removeEventListener("change", f);
-  }, []);
-  return narrow;
-}
-
 /** Reveals words one by one over `ms`, pausing when paused. Resets when `resetKey` changes. */
 function useReveal(total: number, ms: number, paused: boolean, resetKey: string) {
   const [n, setN] = useState(0);
@@ -86,8 +64,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
     isStreaming, isPlaying, isPaused, speed, queueRemaining, hasVerdict,
     onSelectSeat, onSpeedChange, onTogglePause, onSkipToEnd, onNext, onReplay,
   } = props;
-  const narrow = useNarrow();
-  const council: SeatKey[] = [...(setup?.activeSeats ?? []), "contrarian"];
+    const council: SeatKey[] = [...(setup?.activeSeats ?? []), "contrarian"];
   const speaker = activeSpeech ? SEAT_BY_KEY[activeSpeech.seat] : null;
 
   const hWords = useMemo(() => (activeSpeech?.headline ?? "").split(/\s+/).filter(Boolean), [activeSpeech]);
@@ -107,20 +84,6 @@ export function BoardroomStage(props: BoardroomStageProps) {
     return { top, score, vote: r3?.vote, ruin: r3?.ruinRisk ?? r2?.ruinRisk ?? r1?.ruinRisk ?? "none", weight: setup?.weights[key]?.weight };
   };
 
-  const arc = (from: SeatKey, to: SeatKey, kind: "disagree" | "concede") => {
-    const fi = ADVISOR_SEATS.findIndex((s) => s.key === from), ti = ADVISOR_SEATS.findIndex((s) => s.key === to);
-    if (fi < 0 || ti < 0 || fi === ti) return null;
-    const a = COORDS[fi], b = COORDS[ti];
-    const x1 = a.x * 10, y1 = a.y * 3.4, x2 = b.x * 10, y2 = b.y * 3.4;
-    const color = kind === "disagree" ? "#ff6b57" : "#4ad4a0";
-    return (
-      <g key={`${kind}-${from}-${to}`}>
-        <path d={`M ${x1} ${y1} Q ${(x1 + x2) / 2} ${Math.max(y1, y2) + 90} ${x2} ${y2}`} fill="none" stroke={color} strokeWidth={kind === "disagree" ? 2.5 : 1.8} strokeOpacity={0.9} className={kind === "disagree" ? "animate-arc-flow" : ""} />
-        <circle cx={x2} cy={y2} r={5} fill={color} />
-      </g>
-    );
-  };
-
   return (
     <section aria-label="Sabha live boardroom stage" className="relative overflow-hidden rounded-3xl border border-black/10 bg-[#14172e] text-[#f4efe6] shadow-[0_30px_70px_-35px_rgba(0,0,0,0.8)]">
       {/* Header: phase, stepper, controls */}
@@ -129,14 +92,12 @@ export function BoardroomStage(props: BoardroomStageProps) {
           <span className={`h-2 w-2 shrink-0 rounded-full ${isStreaming || isPlaying ? "animate-pulse bg-[#ff7a59]" : hasVerdict ? "bg-[#4ad4a0]" : "bg-[#e6c989]"}`} />
           <span className="truncate text-xs font-medium text-[#e9e3d8]">{phaseLabel || "Council ready"}</span>
         </div>
-        <ol className="flex items-center gap-1 text-[11px] font-medium" aria-label="Debate progress">
-          {STEPS.map((s, i) => (
-            <li key={s} className="flex items-center gap-1">
-              <span className={`rounded-full px-2.5 py-1 transition-colors ${i === stepIndex ? "bg-[#ff7a59] text-[#1b0e08]" : i < stepIndex ? "bg-white/10 text-white/80" : "bg-white/[0.04] text-white/35"}`}>{s}</span>
-              {i < STEPS.length - 1 && <span className={`h-px w-3 ${i < stepIndex ? "bg-white/40" : "bg-white/10"}`} />}
-            </li>
-          ))}
-        </ol>
+        <div className="flex min-w-[180px] flex-1 flex-col gap-1.5 sm:max-w-xs" role="progressbar" aria-valuemin={0} aria-valuemax={STEPS.length - 1} aria-valuenow={stepIndex} aria-label="Debate progress">
+          <div className="flex gap-1">
+            {STEPS.map((st, i) => <span key={st} className={`h-1 flex-1 rounded-full transition-colors ${i < stepIndex ? "bg-[#ffb347]" : i === stepIndex ? "animate-pulse bg-[#ff7a59]" : "bg-white/10"}`} />)}
+          </div>
+          <span className="text-[10.5px] uppercase tracking-[0.14em] text-white/50">{stepIndex + 1}/{STEPS.length} · {STEPS[stepIndex]}</span>
+        </div>
         <div className="flex items-center gap-1.5">
           {isPlaying ? (
             <>
@@ -166,43 +127,38 @@ export function BoardroomStage(props: BoardroomStageProps) {
         </div>
       </div>
 
-      {/* Table arc */}
-      <div className="relative h-[290px] sm:h-[400px]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 transition-all duration-700"
-          style={{ background: `radial-gradient(420px 220px at ${activeSpeech ? COORDS[Math.max(0, ADVISOR_SEATS.findIndex((s) => s.key === activeSpeech.seat))].x : 50}% 40%, ${(speaker?.accentColor ?? "#e6c989")}30, transparent 70%)` }} />
-        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[34%] h-[78%] w-[92%] -translate-x-1/2 rounded-[50%] border border-white/[0.07]"
-          style={{ background: "radial-gradient(ellipse at 50% 30%, rgba(255,255,255,0.05), rgba(255,255,255,0.01) 60%, transparent)" }}>
-          <div className="absolute inset-6 rounded-[50%] border border-[#e6c989]/15" />
-        </div>
-        <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full">
-          {activeSpeech?.disagreeWith && arc(activeSpeech.seat, activeSpeech.disagreeWith, "disagree")}
-          {activeSpeech?.concedeTo && arc(activeSpeech.seat, activeSpeech.concedeTo, "concede")}
-        </svg>
-        {ADVISOR_SEATS.map((seat, i) => {
-          const pos = COORDS[i];
+      <div className="grid md:grid-cols-[264px_1fr]">
+      {/* Panel rail */}
+      <aside aria-label="The panel" className="flex gap-2 overflow-x-auto border-b border-white/[0.07] p-3 md:flex-col md:overflow-visible md:border-b-0 md:border-r">
+        {ADVISOR_SEATS.map((seat) => {
           const inRoom = council.includes(seat.key);
           const speaking = activeSpeech?.seat === seat.key;
           const m = meta(seat.key);
           return (
             <button key={seat.key} type="button" onClick={() => onSelectSeat(seat.key)} title={`${seat.name}: ${seat.pillar}`}
-              className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center focus:outline-none"
-              style={{ left: `${pos.x}%`, top: `${pos.y}%`, zIndex: speaking ? 40 : 20 }}>
-              <SeatPortrait seat={seat} size={narrow ? 56 : 124} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} dimmed={setup ? !inRoom : false} selected={activeSpeech?.disagreeWith === seat.key} />
-              <span className={`mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${speaking ? "bg-white text-black" : "bg-black/50 text-white/85"}`}>
-                {seat.shortName}
-                {m.ruin === "likely" && <AlertTriangle className="ml-1 inline h-3 w-3 text-[#ff6b57]" aria-label="Ruin risk likely" />}
-              </span>
-              {!narrow && typeof m.score === "number" && (
-                <span className="mt-0.5 font-mono-num text-[10px] text-white/55">
-                  {m.top}:{m.score.toFixed(1)}
-                  {m.vote && <span className={m.vote === "Dissent" ? " text-[#ff8b7a]" : m.vote === "Endorse" ? " text-[#6fe0b3]" : " text-[#e6c989]"}> · {m.vote === "Endorse with Amendment" ? "Amend" : m.vote}</span>}
+              className={`flex min-w-[210px] items-center gap-3 rounded-2xl border p-2.5 text-left transition-all md:min-w-0 ${speaking ? "bg-white/[0.09]" : "border-white/[0.06] bg-white/[0.03] hover:bg-white/[0.06]"} ${setup && !inRoom ? "opacity-40" : ""}`}
+              style={speaking ? { borderColor: seat.accentColor, boxShadow: `0 0 0 1px ${seat.accentColor}55, 0 12px 30px -16px ${seat.accentColor}` } : undefined}>
+              <SeatPortrait seat={seat} size={60} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-white">
+                  <span className="truncate">{seat.name}</span>
+                  {m.ruin === "likely" && <AlertTriangle className="h-3 w-3 shrink-0 text-[#ff6b57]" aria-label="Ruin risk likely" />}
                 </span>
-              )}
+                <span className="block truncate text-[11px] text-white/45">{seat.pillar}</span>
+                <span className="mt-1.5 flex items-center gap-1.5">
+                  {speaking ? (
+                    <span className="flex h-3.5 items-end gap-[2px]" aria-label="Speaking">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="eq-bar w-[3px] rounded-full" style={{ background: seat.accentColor, animationDelay: `${i * 0.12}s` }} />)}</span>
+                  ) : typeof m.score === "number" ? (
+                    <span className="font-mono-num rounded bg-white/10 px-1.5 py-[1px] text-[10px] text-white/80">{m.top} {m.score.toFixed(1)}</span>
+                  ) : <span className="text-[10px] text-white/30">waiting</span>}
+                  {m.vote && <span className={`rounded px-1.5 py-[1px] text-[9.5px] font-semibold uppercase ${m.vote === "Dissent" ? "bg-[#ff6b57]/20 text-[#ff8b7a]" : m.vote === "Endorse" ? "bg-[#4ad4a0]/20 text-[#6fe0b3]" : "bg-[#ffb347]/20 text-[#ffb347]"}`}>{m.vote === "Endorse with Amendment" ? "Amend" : m.vote}</span>}
+                </span>
+              </span>
             </button>
           );
         })}
-      </div>
-
+      </aside>
+      <div className="flex flex-col justify-center py-5">
       {/* Now speaking */}
       <div className="px-4 pb-5 sm:px-6" aria-live="polite">
         {showCruxOverlay && cruxes ? (
@@ -255,6 +211,40 @@ export function BoardroomStage(props: BoardroomStageProps) {
           </div>
         )}
       </div>
+      </div>
+      </div>
     </section>
+  );
+}
+
+/** Live scoreboard: weighted option scores from every card played so far. */
+export function LiveTally({ setup, round1, round2, round3 }: Pick<BoardroomStageProps, "setup" | "round1" | "round2" | "round3">) {
+  if (!setup) return null;
+  const rows = setup.options.map((o) => {
+    let sum = 0, w = 0;
+    for (const k of setup.activeSeats) {
+      const sc = (round3[k] ?? round2[k] ?? round1[k])?.optionScores?.[o.id];
+      if (typeof sc === "number") { const wt = setup.weights[k]?.weight ?? 1; sum += sc * wt; w += wt; }
+    }
+    return { o, score: w ? sum / w : null };
+  });
+  const best = Math.max(...rows.map((r) => r.score ?? 0));
+  return (
+    <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-4">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">Live tally</p>
+      <div className="mt-3 space-y-3">
+        {rows.map(({ o, score }) => (
+          <div key={o.id}>
+            <div className="flex items-baseline justify-between gap-2 text-[12.5px] text-white/80">
+              <span className="truncate"><strong className="mr-1.5 font-mono text-[#ffb347]">{o.id}</strong>{o.label}</span>
+              <span className="font-mono-num text-white/60">{score === null ? "·" : score.toFixed(1)}</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(score ?? 0) * 10}%`, background: score !== null && score === best ? "#ffb347" : "rgba(255,255,255,0.35)" }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
