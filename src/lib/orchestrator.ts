@@ -100,7 +100,7 @@ Return strict JSON matching:
   "confidence": 1..5,
   "ruinRisk": "none"|"possible"|"likely",
   "door": "one-way"|"two-way",
-  "call": "1 crisp sentence",
+  "call": "max 14 words, punchy and opinionated",
   "framework": "named framework",
   "reasoning": ["point 1 with numbers", "point 2 with framework"],
   "topRisk": "1 sentence",
@@ -206,7 +206,7 @@ async function maybeEnrichRound2WithLlm(
   const con = baseline.concedeTo ? SEAT_BY_KEY[baseline.concedeTo] : null;
   const conCard = baseline.concedeTo ? round1[baseline.concedeTo] : null;
 
-  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead.\n${personaBrief(seat)}`;
+  const system = `You are ${advisor.name}, ${advisor.title} (${advisor.pillar}) in Round 2 adversarial cross-examination on Sabha. Voice: ${advisor.voiceStyle}. Respond in strict JSON only. Cite ₹ numbers and concrete operating risks. Zero fluff. Tone: heated, blunt, a little unhinged, like a real argument: sarcasm and sharp jabs at the IDEA or reasoning only, never personal insults, slurs or invented personal facts. Persona: you are an AI simulation of ${advisor.name}'s public persona, written in the first person in their manner and from their publicly known experience, positions and voice below. Never claim to be the real person, never invent a verbatim quote, specific event or private fact, and never put quotation marks around a phrase. When unsure, say how you would reason instead.\n${personaBrief(seat)}`;
   const user = `Decision: ${setup.decision}
 Options: ${setup.options.map((o) => `(${o.id}) ${o.label}`).join(" | ")}
 Your Round 1 stance: backed Option ${round1[seat]?.recommendedOptionId} (${round1[seat]?.call})
@@ -217,10 +217,10 @@ ${cruxes.pressure[seat] ? `Chair direct pressure on you: ${cruxes.pressure[seat]
 
 Return strict JSON:
 {
-  "disagreeSummary": "1 sharp sentence naming ${opp.shortName}'s blind spot",
-  "rebuttal": "2 crisp sentences challenging ${opp.shortName} with specific Indian business math/facts",
-  "concession": "1 sentence acknowledging a valid point from ${con ? con.shortName : "a peer"}",
-  "moveSummary": "1 sentence explaining whether your view shifted or hardened",
+  "disagreeSummary": "max 12 words, blunt and cutting, naming ${opp.shortName}'s blind spot",
+  "rebuttal": "max 20 words, raw and unfiltered like a heated boardroom fight: mock the weak idea, one hard number, no hedging, no politeness",
+  "concession": "max 10 words, grudging",
+  "moveSummary": "max 12 words, shifted or dug in",
   "conditionsForYes": ["concrete numeric condition 1", "concrete numeric condition 2"]
 }`;
 

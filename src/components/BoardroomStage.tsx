@@ -33,11 +33,11 @@ interface BoardroomStageProps {
   isStreaming: boolean;
   isPlaying: boolean;
   isPaused: boolean;
-  speed: 1 | 1.6 | 2.5;
+  speed: 1 | 2 | 2.5;
   queueRemaining: number;
   hasVerdict: boolean;
   onSelectSeat: (seat: SeatKey) => void;
-  onSpeedChange: (speed: 1 | 1.6 | 2.5) => void;
+  onSpeedChange: (speed: 1 | 2 | 2.5) => void;
   onTogglePause: () => void;
   onSkipToEnd: () => void;
   onNext?: () => void;
@@ -121,7 +121,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
             <>
               <span className="hidden text-[10px] text-white/30 lg:inline">Space pause · → next · End verdict</span>
               <div className="inline-flex overflow-hidden rounded-lg border border-white/10 bg-black/30">
-                {([1, 1.6, 2.5] as const).map((sp) => (
+                {([1, 2, 2.5] as const).map((sp) => (
                   <button key={sp} type="button" onClick={() => onSpeedChange(sp)} className={`px-2 py-1 font-mono text-[11px] ${speed === sp ? "bg-white text-black" : "text-white/55 hover:text-white"}`}>{sp}x</button>
                 ))}
               </div>

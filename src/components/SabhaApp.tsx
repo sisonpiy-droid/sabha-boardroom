@@ -111,13 +111,13 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
-  const [speed, setSpeed] = useState<1 | 1.6 | 2.5>(1);
+  const [speed, setSpeed] = useState<1 | 2 | 2.5>(2);
   const [queueRemaining, setQueueRemaining] = useState(0);
 
   const queueRef = useRef<QueueFrame[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pausedRef = useRef(false);
-  const speedRef = useRef<1 | 1.6 | 2.5>(1.6);
+  const speedRef = useRef<1 | 2 | 2.5>(2);
   const finalSessionRef = useRef<CouncilSession | null>(null);
 
   useEffect(() => {
@@ -418,9 +418,10 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
 
     for (const f of frames) {
       if (f.speech) {
-        f.speech.headline = brief(f.speech.headline, 26);
-        f.speech.body = brief(f.speech.body, 34);
+        f.speech.headline = brief(f.speech.headline, 16);
+        f.speech.body = brief(f.speech.body, 22);
         f.durationMs = f.speech.durationMs = dwell(f.speech.headline, f.speech.body);
+        if (f.speech.subline) f.speech.subline = brief(f.speech.subline, 16);
       } else if (f.kind === "cruxes") f.durationMs = 5200;
     }
     return frames;
