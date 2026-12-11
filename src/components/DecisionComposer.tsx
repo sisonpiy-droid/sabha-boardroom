@@ -38,7 +38,7 @@ export function DecisionComposer({
 
   // Live deterministic INR extraction preview as the user types
   const liveTelemetry = useMemo(() => {
-    if (prompt.trim().length < 18) return null;
+    if (prompt.trim().length < 4) return null;
     const cat = detectDecisionCategory(prompt);
     const fin = parseIndianFinancials(prompt);
     const chips: Array<{ label: string; value: string }> = [];
@@ -53,7 +53,7 @@ export function DecisionComposer({
     return { category: cat, chips };
   }, [prompt]);
 
-  const rec = useMemo(() => (prompt.trim().length >= 18 ? recommendRoom(prompt) : null), [prompt]);
+  const rec = useMemo(() => (prompt.trim().length >= 4 ? recommendRoom(prompt) : null), [prompt]);
   const selected = room ?? rec?.picks.filter((p) => p.recommended).map((p) => p.seat) ?? [];
   const toggle = (k: SeatKey) => {
     const next = selected.includes(k) ? selected.filter((x) => x !== k) : [...selected, k];
@@ -62,7 +62,7 @@ export function DecisionComposer({
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (prompt.trim().length < 15 || isBusy) return;
+    if (prompt.trim().length < 3 || isBusy) return;
     onSubmit();
   };
 
@@ -75,7 +75,7 @@ export function DecisionComposer({
         <h2 className="font-editorial text-3xl font-medium text-[#14110f] sm:text-4xl">
           What should the room debate?
         </h2>
-        <span className="text-[11px] text-[#8a8378]">Any question works. Add numbers and options for a sharper verdict · Ctrl+Enter to send</span>
+        <span className="text-[11px] text-[#8a8378]">Any question or statement works. Add numbers and options for a sharper verdict · Ctrl+Enter to send</span>
       </div>
 
       <textarea
@@ -85,7 +85,7 @@ export function DecisionComposer({
         rows={5}
         minLength={15}
         required
-        placeholder="Ask anything. A decision (We make ₹45L a month. Expand to 1,000 kirana stores, or pilot 150 first?), a comparison (Is Claude better than GPT for a startup?), or a question (Should I quit my job to start up?)"
+        placeholder="Ask anything, even one line. A business decision, a life question (Should I move abroad for love?), a comparison (Claude vs GPT?), or just a statement (I feel stuck in my job)."
         className="mt-4 w-full resize-y rounded-2xl border border-black/15 bg-[#faf8f3] px-4 py-3.5 text-[15px] leading-relaxed text-[#14110f] placeholder-[#a39b8d] focus:border-[#14110f] focus:outline-none focus:ring-2 focus:ring-[#14110f]/10"
       />
 
@@ -229,7 +229,7 @@ export function DecisionComposer({
 
         <button
           type="submit"
-          disabled={isBusy || prompt.trim().length < 15}
+          disabled={isBusy || prompt.trim().length < 3}
           className="inline-flex items-center gap-2 rounded-xl bg-[#14110f] px-6 py-3 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-[#2b2722] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isBusy ? "Convening..." : "Convene the room"}

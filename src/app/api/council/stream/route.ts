@@ -22,7 +22,7 @@ const seatKey = z.enum(["scale", "demand", "economics", "brand", "distribution",
 const weightValue = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 
 const requestSchema = z.object({
-  prompt: z.string().trim().min(15, "Provide at least 15 characters describing your business decision.").max(5000),
+  prompt: z.string().trim().min(3, "Type at least a few words: a question, a statement, anything.").max(5000),
   mode: z.enum(["full", "quick"]).default("full"),
   seats: z.array(seatKey).min(2).max(9).optional(),
   customWeights: z
