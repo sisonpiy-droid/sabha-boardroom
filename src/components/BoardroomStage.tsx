@@ -167,7 +167,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
       </div>
 
       {/* Table arc */}
-      <div className="relative h-[250px] sm:h-[340px]">
+      <div className="relative h-[290px] sm:h-[400px]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 transition-all duration-700"
           style={{ background: `radial-gradient(420px 220px at ${activeSpeech ? COORDS[Math.max(0, ADVISOR_SEATS.findIndex((s) => s.key === activeSpeech.seat))].x : 50}% 40%, ${(speaker?.accentColor ?? "#e6c989")}30, transparent 70%)` }} />
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[34%] h-[78%] w-[92%] -translate-x-1/2 rounded-[50%] border border-white/[0.07]"
@@ -187,7 +187,7 @@ export function BoardroomStage(props: BoardroomStageProps) {
             <button key={seat.key} type="button" onClick={() => onSelectSeat(seat.key)} title={`${seat.name}: ${seat.pillar}`}
               className="absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center focus:outline-none"
               style={{ left: `${pos.x}%`, top: `${pos.y}%`, zIndex: speaking ? 40 : 20 }}>
-              <SeatPortrait seat={seat} size={narrow ? 46 : 92} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} dimmed={setup ? !inRoom : false} selected={activeSpeech?.disagreeWith === seat.key} />
+              <SeatPortrait seat={seat} size={narrow ? 56 : 124} speaking={speaking} thinking={thinkingSeats.includes(seat.key)} dimmed={setup ? !inRoom : false} selected={activeSpeech?.disagreeWith === seat.key} />
               <span className={`mt-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:text-[11px] ${speaking ? "bg-white text-black" : "bg-black/50 text-white/85"}`}>
                 {seat.shortName}
                 {m.ruin === "likely" && <AlertTriangle className="ml-1 inline h-3 w-3 text-[#ff6b57]" aria-label="Ruin risk likely" />}

@@ -959,7 +959,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
                                 </div>
                               )}
                               <button type="button" onClick={() => setInspectSeat(entry.seat)} className="rise-in flex w-full gap-2.5 text-left">
-                                <SeatPortrait seat={adv} size={34} />
+                                <SeatPortrait seat={adv} size={42} />
                                 <span className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-white/[0.08] bg-white/[0.05] px-3 py-2 hover:border-white/25">
                                   <span className="flex items-center justify-between gap-2">
                                     <span className="text-xs font-semibold" style={{ color: adv.accentColor }}>{adv.shortName}</span>
@@ -1046,7 +1046,7 @@ export function SabhaApp({ evalReport }: SabhaAppProps) {
 
       <footer className={`mx-auto mt-10 max-w-7xl border-t px-4 pb-10 pt-6 text-center text-xs leading-relaxed sm:px-6 ${dk ? "border-white/10 text-white/35" : "border-black/10 text-[#8a8378]"}`}>
         <p>{DISCLAIMER_OPEN}</p>
-        <p className="mt-1">{DISCLAIMER_CLOSE} Free for personal use; never use a seat to endorse or advertise anything.</p>
+        <p className="mt-1">{DISCLAIMER_CLOSE} Portraits are illustrations of the people each seat is based on. Free for personal use; never use a seat to endorse or advertise anything.</p>
       </footer>
 
       {/* Seat Full Dossier & Live Consult Drawer */}

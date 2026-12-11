@@ -20,6 +20,8 @@ const HAIR: Record<AdvisorSeat["portraitVariant"]["hairStyle"], string> = {
   wavy: "M31 48 Q27 22 50 22 Q73 22 69 48 Q66 34 50 33 Q34 34 31 48Z",
 };
 
+const PHOTO = new Set(["scale", "demand", "economics", "distribution", "capital", "bootstrap", "contrarian"]);
+
 interface SeatPortraitProps {
   seat: AdvisorSeat;
   size?: number;
@@ -30,8 +32,7 @@ interface SeatPortraitProps {
 }
 
 /**
- * Original faceless illustration built from the seat's palette. Not a likeness of anyone:
- * no facial features, just a hair silhouette, garment and accent colour.
+ * Illustrated portrait of the seat (supplied artwork) with a generic faceless fallback.
  */
 export function SeatPortrait({ seat, size = 84, speaking = false, thinking = false, dimmed = false, selected = false }: SeatPortraitProps) {
   const c = seat.accentColor;
@@ -44,6 +45,10 @@ export function SeatPortrait({ seat, size = 84, speaking = false, thinking = fal
       style={{ width: size, height: size, opacity: dimmed ? 0.35 : 1, transform: speaking ? "translateY(-4px) scale(1.06)" : selected ? "scale(1.04)" : "none" }}
     >
       {speaking && <span aria-hidden="true" className="animate-speak-ring absolute inset-[-5px] border-2" style={{ borderColor: c, borderRadius: r + 5 }} />}
+      {PHOTO.has(seat.key) ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/seats/${seat.key}.webp`} alt={`${seat.name}, illustrated portrait`} width={size} height={size} draggable={false} className="block h-full w-full object-cover" style={{ borderRadius: r, boxShadow: speaking ? `0 10px 28px -8px ${c}` : "0 1px 3px rgba(0,0,0,0.25)", outline: `2px solid ${speaking ? c : "rgba(255,255,255,0.18)"}`, outlineOffset: -2 }} />
+      ) : (
       <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={`${seat.name}, illustrated`} style={{ borderRadius: r, boxShadow: speaking ? `0 10px 28px -8px ${c}` : "0 1px 2px rgba(0,0,0,0.12)", display: "block" }}>
         <defs>
           <linearGradient id={`bg-${seat.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -69,6 +74,7 @@ export function SeatPortrait({ seat, size = 84, speaking = false, thinking = fal
           </g>
         )}
       </svg>
+      )}
       {size >= 52 && (
         <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex items-center justify-center rounded-full border-2 border-white bg-[#14110f]" style={{ width: size * 0.32, height: size * 0.32 }}>
           <Icon size={size * 0.17} color="#fff" strokeWidth={2.4} />

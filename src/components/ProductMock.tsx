@@ -19,7 +19,7 @@ export function ProductMock() {
         <div className="flex justify-between gap-1 px-4 pb-1 pt-5">
           {ADVISOR_SEATS.map((a) => (
             <div key={a.key} className="flex flex-col items-center gap-1.5">
-              <SeatPortrait seat={a} size={44} speaking={a.key === "capital"} dimmed={a.key !== "capital" && a.key !== "contrarian"} />
+              <SeatPortrait seat={a} size={54} speaking={a.key === "capital"} dimmed={a.key !== "capital" && a.key !== "contrarian"} />
               <span className="text-[9px] text-white/55">{a.shortName}</span>
             </div>
           ))}

@@ -31,12 +31,12 @@ export function TheRoom({ onSelect }: { onSelect: (k: SeatKey) => void }) {
       <p className={eyebrow}>The room</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <h2 className="font-editorial max-w-xl text-3xl leading-tight text-[#14110f] sm:text-4xl">Six builders who disagree on purpose, and one whose job is to disagree with them.</h2>
-        <span className="text-xs text-[#8a8378]">AI simulations from public work. Tap a seat to question them.</span>
+        <span className="text-xs text-[#8a8378]">Illustrated portraits. AI simulations from public work, not endorsed by the people shown. Tap a seat to question them.</span>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {ADVISOR_SEATS.map((s) => (
           <button key={s.key} type="button" onClick={() => onSelect(s.key)} className="group flex flex-col items-start justify-start rounded-2xl border border-black/10 bg-white p-5 text-left transition-all hover:-translate-y-1 hover:shadow-[0_20px_40px_-20px_rgba(20,17,15,0.35)]">
-            <SeatPortrait seat={s} size={72} />
+            <SeatPortrait seat={s} size={112} />
             <div className="mt-4 text-[15px] font-semibold text-[#14110f]">{s.name}</div>
             <div className="text-xs text-[#8a8378]">{s.pillar}</div>
             <p className="mt-3 text-[13px] leading-relaxed text-[#4a453d]">{s.coreQuestion}</p>
