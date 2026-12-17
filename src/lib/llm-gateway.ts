@@ -29,6 +29,12 @@ const DEFAULT_BASE_URLS: Record<Exclude<ProviderId, "auto" | "local_analytical">
   ollama: "http://localhost:11434/v1",
 };
 
+/** OPENROUTER_API_KEY plus the comma-separated OPENROUTER_API_KEYS, de-duplicated. */
+export function collectOpenRouterServerKeys(): string[] {
+  const raw = `${process.env.OPENROUTER_API_KEY ?? ""},${process.env.OPENROUTER_API_KEYS ?? ""}`;
+  return Array.from(new Set(raw.split(/[\s,;]+/).filter(Boolean)));
+}
+
 export function collectGeminiServerKeys(): string[] {
   const rawList: string[] = [];
   if (process.env.GEMINI_API_KEY) rawList.push(process.env.GEMINI_API_KEY);
@@ -119,7 +125,9 @@ export function resolveProvider(config?: ProviderConfig): ResolvedProvider {
     const apiKeys =
       reqProvider === "gemini"
         ? Array.from(new Set([supplied, ...serverGeminiKeys].filter((k) => k.length >= 12)))
-        : [supplied || envKey.trim()].filter((k) => k.length >= 8);
+        : reqProvider === "openrouter" && !supplied
+          ? collectOpenRouterServerKeys().filter((k) => k.length >= 8)
+          : [supplied || envKey.trim()].filter((k) => k.length >= 8);
 
     const apiKey = apiKeys[0] || "";
     const model = (config?.model || process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS[reqProvider]).trim();
@@ -165,13 +173,13 @@ export function resolveProvider(config?: ProviderConfig): ResolvedProvider {
       label: `Gemini · ${model}${serverGeminiKeys.length > 1 ? ` (${serverGeminiKeys.length}-key failover)` : ""}`,
     };
   }
-  if (process.env.OPENROUTER_API_KEY) {
+  const orKeys = collectOpenRouterServerKeys();
+  if (orKeys.length) {
     const model = process.env.SABHA_DEFAULT_MODEL || DEFAULT_MODELS.openrouter;
-    const k = process.env.OPENROUTER_API_KEY.trim();
     return {
       provider: "openrouter",
-      apiKey: k,
-      apiKeys: [k],
+      apiKey: orKeys[0],
+      apiKeys: orKeys,
       model,
       fallbackModels: [model],
       baseUrl: DEFAULT_BASE_URLS.openrouter,
